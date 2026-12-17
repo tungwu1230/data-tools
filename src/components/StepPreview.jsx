@@ -1,8 +1,37 @@
 import { Download, AlertTriangle, BarChart2 } from "lucide-react";
+import { useVirtualScroll } from "../hooks/useVirtualScroll.js";
+
+// Same windowing as the Step 1 sheet (StepFiles.jsx): past this many output
+// columns only the ones in view (plus a few either side) are mounted, so a
+// 300-column merge renders ~10 cells per row instead of 300.
+const COLUMN_VIRTUALIZE_THRESHOLD = 60;
+const COL_WIDTH = 160;
+const COLUMN_OVERSCAN = 4;
 
 export default function StepPreview({ merged, mergePending, exporting, exportCsv, goToStep5 }) {
+  const columns = merged ? merged.columns : [];
+  const virtual = columns.length > COLUMN_VIRTUALIZE_THRESHOLD;
+  // Runs before the early returns below (Rules of Hooks); count is 0 when
+  // there is nothing to window.
+  const { containerRef, onScroll, start: colStart, end: colEnd } = useVirtualScroll({
+    count: virtual ? columns.length : 0,
+    itemSize: COL_WIDTH,
+    overscan: COLUMN_OVERSCAN,
+    axis: "x",
+    resetKey: merged ? merged.mergeId : null,
+  });
+
   if (mergePending) return <div className="empty">正在合併資料，請稍候…</div>;
   if (!merged) return <div className="empty">尚未計算合併結果。</div>;
+
+  const visibleColumns = virtual ? columns.slice(colStart, colEnd) : columns;
+  const cellStyle = virtual ? { width: COL_WIDTH, minWidth: COL_WIDTH, maxWidth: COL_WIDTH } : undefined;
+  // Spacer cells stand in for the unmounted column ranges so the scrollbar
+  // keeps its real proportions.
+  const spacer = (Tag, n, key) =>
+    virtual && n > 0 ? <Tag key={key} className="final-col-spacer" style={{ width: n * COL_WIDTH }} aria-hidden="true" /> : null;
+  const leftSpacer = (Tag) => spacer(Tag, colStart, "spacer-left");
+  const rightSpacer = (Tag) => spacer(Tag, columns.length - colEnd, "spacer-right");
   return (
     <div>
       <div className="stat-strip">
@@ -21,21 +50,28 @@ export default function StepPreview({ merged, mergePending, exporting, exportCsv
         </div>
       )}
 
-      <div className="final-preview-wrap">
-        <table className="final-preview">
+      <div className="final-preview-wrap" ref={containerRef} onScroll={virtual ? onScroll : undefined}>
+        <table
+          className={`final-preview ${virtual ? "is-virtual" : ""}`}
+          style={virtual ? { tableLayout: "fixed", width: columns.length * COL_WIDTH } : undefined}
+        >
           <thead>
             <tr>
-              {merged.columns.map((c) => (
-                <th key={c.id}>{c.label}</th>
+              {leftSpacer("th")}
+              {visibleColumns.map((c) => (
+                <th key={c.id} style={cellStyle} title={virtual ? c.label : undefined}>{c.label}</th>
               ))}
+              {rightSpacer("th")}
             </tr>
           </thead>
           <tbody>
             {merged.previewRows.map((r, i) => (
               <tr key={i}>
-                {merged.columns.map((c) => (
-                  <td key={c.id}>{String(r[c.id] ?? "")}</td>
+                {leftSpacer("td")}
+                {visibleColumns.map((c) => (
+                  <td key={c.id} style={cellStyle}>{String(r[c.id] ?? "")}</td>
                 ))}
+                {rightSpacer("td")}
               </tr>
             ))}
           </tbody>
