@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import { CSS } from "./styles.js";
 import { useCsvFiles } from "./hooks/useCsvFiles.js";
 import { useJoinConfig } from "./hooks/useJoinConfig.js";
@@ -13,13 +13,35 @@ import StepTab from "./components/StepTab.jsx";
 import CollectionsSidebar from "./components/CollectionsSidebar.jsx";
 import StepFiles from "./components/StepFiles.jsx";
 import StepMergeConfig from "./components/StepMergeConfig.jsx";
-import StepOutput from "./components/StepOutput.jsx";
 import StepPreview from "./components/StepPreview.jsx";
 import ColumnSelectionSidebar from "./components/ColumnSelectionSidebar.jsx";
-import ExploreMode from "./components/ExploreMode.jsx";
 import { ArrowLeft, ArrowRight, Activity, GitMerge } from "lucide-react";
 
-import StepDataQuality from "./components/StepDataQuality.jsx";
+
+// Steps 3 and 5 and Explore mode load on demand, so the first visit only
+// downloads what Step 1 needs (drag-and-drop lives in StepOutput). They are
+// also fetched in the background once the page is idle, so switching to them
+// is normally instant.
+const loadStepOutput = () => import("./components/StepOutput.jsx");
+const loadStepDataQuality = () => import("./components/StepDataQuality.jsx");
+const loadExploreMode = () => import("./components/ExploreMode.jsx");
+const StepOutput = lazy(loadStepOutput);
+const StepDataQuality = lazy(loadStepDataQuality);
+const ExploreMode = lazy(loadExploreMode);
+
+function usePreloadOnIdle(loaders) {
+  useEffect(() => {
+    const run = () => loaders.forEach((load) => load().catch(() => {}));
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(run, { timeout: 3000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const t = setTimeout(run, 1500);
+    return () => clearTimeout(t);
+  }, []);
+}
+
+const stepFallback = <div className="empty">載入中…</div>;
 
 export default function CsvMergeWorkbench({ storage }) {
   const [mode, setMode] = useState("merge"); // "merge" | "explore" — explore mode works right after upload, independent of wizard step-gating
@@ -27,6 +49,7 @@ export default function CsvMergeWorkbench({ storage }) {
   const [activeFileId, setActiveFileId] = useState(null);
 
   const requestWorker = useSharedWorker();
+  usePreloadOnIdle([loadStepOutput, loadStepDataQuality, loadExploreMode]);
   const { files, loadingFiles, uploadStatus, fileInputRef, handleUpload, removeFile, baseFileId, setBaseFileId, baseFile, others } = useCsvFiles(requestWorker);
   const { joinConfig, setJoinConfig, joinType, setJoinType } = useJoinConfig(files);
   const { collections, collectionsLoaded, createCollection, deleteCollection, updateCollection } = useCollections(storage);
@@ -115,6 +138,7 @@ export default function CsvMergeWorkbench({ storage }) {
         </div>
 
         <div className={`wb-body ${mode === "merge" && step === 1 ? "flush" : "padded"}`}>
+          <Suspense fallback={stepFallback}>
           {mode === "explore" && <ExploreMode files={files} request={requestWorker} />}
           {mode === "merge" && step === 1 && (
             <StepFiles
@@ -150,6 +174,7 @@ export default function CsvMergeWorkbench({ storage }) {
           {mode === "merge" && step === 5 && (
             <StepDataQuality merged={merged} baseFile={baseFile} files={files} exportCsv={exportCsv} copyTsv={copyTsv} exporting={exporting} qualityData={qualityData} qualityPending={qualityPending} />
           )}
+          </Suspense>
         </div>
 
         {mode === "merge" && (

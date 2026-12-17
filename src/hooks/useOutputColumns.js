@@ -1,6 +1,5 @@
 import { useState, useMemo, useCallback } from "react";
-import { arrayMove } from "@dnd-kit/sortable";
-import { buildOutputCols } from "../utils/outputColumns.js";
+import { buildOutputCols, arrayMove } from "../utils/outputColumns.js";
 
 // useOutputColumns is a derived view: the output-column list comes straight
 // from the selection (the single source of truth, owned by useColumnSelection).
