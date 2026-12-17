@@ -171,3 +171,37 @@ describe("analyzeDataQuality — multi-column dataset", () => {
     expect(stats.fileName).toBe("未知檔案");
   });
 });
+
+describe("analyzeDataQuality — fast-path edge cases", () => {
+  it("trims ASCII and non-ASCII spaces the same way String.trim does", () => {
+    const result = analyzeDataQuality({
+      columns: [col("v")],
+      rows: [{ v: " 1 " }, { v: "\u00a02\u00a0" }, { v: "\u30003" }, { v: "\u00a0" }, { v: 4 }],
+    });
+    const stats = result.colStats[0];
+    expect(stats.filledCount).toBe(4);
+    expect(stats.inferredType).toBe("number");
+    expect(stats.summary.max).toBe(4);
+    expect(stats.summary.topValues.map((t) => t.value)).toEqual(["1", "2", "3"]);
+  });
+
+  it("top values: highest counts first, ties in first-seen order", () => {
+    const vals = ["c", "a", "b", "a", "d", "b", "e", "e"];
+    const result = analyzeDataQuality({ columns: [col("v")], rows: vals.map((v) => ({ v })) });
+    // a, b, e all appear twice; a was seen first, then b, then e.
+    expect(result.colStats[0].summary.topValues.map((t) => [t.value, t.count])).toEqual([
+      ["a", 2],
+      ["b", 2],
+      ["e", 2],
+    ]);
+  });
+
+  it("recognizes booleans in any case and dates only with a date-shaped prefix", () => {
+    const b = analyzeDataQuality({ columns: [col("v")], rows: ["TRUE", "False", "tRuE"].map((v) => ({ v })) });
+    expect(b.colStats[0].inferredType).toBe("boolean");
+    const d = analyzeDataQuality({ columns: [col("v")], rows: ["2024-1-5", "2024.12.31 10:00", "2024/02/03"].map((v) => ({ v })) });
+    expect(d.colStats[0].inferredType).toBe("date");
+    const t = analyzeDataQuality({ columns: [col("v")], rows: ["truex", "x2024-01-01", "20240-1-1"].map((v) => ({ v })) });
+    expect(t.colStats[0].inferredType).toBe("text");
+  });
+});
