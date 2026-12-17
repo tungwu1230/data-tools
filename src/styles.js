@@ -692,6 +692,11 @@ select:focus, .merge-select:focus {
 .final-preview th { color: var(--accent-strong); font-weight: 700; text-align: left; background: var(--surface-alt); position: sticky; top: 0; }
 .final-preview td { color: var(--text-dim); }
 .final-preview tr:nth-child(even) td { background: var(--surface-alt); }
+/* Windowed columns (StepPreview.jsx, past COLUMN_VIRTUALIZE_THRESHOLD):
+   fixed-width cells that clip long text, plus spacer cells for the columns
+   that aren't mounted. */
+.final-preview.is-virtual th, .final-preview.is-virtual td { overflow: hidden; text-overflow: ellipsis; }
+.final-preview .final-col-spacer, .final-preview tr:nth-child(even) td.final-col-spacer { padding: 0; border: none; background: transparent; }
 
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes popIn { from { opacity: 0; transform: scale(0.96) translateY(4px); } to { opacity: 1; transform: scale(1) translateY(0); } }
