@@ -67,7 +67,8 @@ function Histogram({ histogram }) {
 }
 
 function DiscreteBars({ values }) {
-  const max = Math.max(1, ...values.map((v) => v.count));
+  // reduce, not a spread: a column forced to discrete can have tens of thousands of values
+  const max = values.reduce((m, v) => (v.count > m ? v.count : m), 1);
   return (
     <div>
       <div className="dist-chart">
@@ -284,7 +285,7 @@ function DistCompareChart({ data, labelA, labelB }) {
   const W = 640, H = 320, PAD_L = 46, PAD_R = 16, PAD_T = 20, PAD_B = 56;
   const plotW = W - PAD_L - PAD_R;
   const plotH = H - PAD_T - PAD_B;
-  const { ticks, niceMax } = buildAxisTicks(Math.max(...data.map((d) => Math.max(d.aCount, d.bCount)), 0));
+  const { ticks, niceMax } = buildAxisTicks(data.reduce((m, d) => Math.max(m, d.aCount, d.bCount), 0));
   const yFor = (v) => PAD_T + plotH - (v / niceMax) * plotH;
   const baseY = PAD_T + plotH;
   const slotW = plotW / data.length;

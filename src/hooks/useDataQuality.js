@@ -5,24 +5,35 @@ import { useState, useEffect, useRef } from "react";
 // merged Dataset is available, so Step 5's report doesn't block the main
 // thread on large datasets. `qualityPending` lets StepDataQuality show a
 // loading state instead of appearing to hang.
+//
+// The report is a pure function of the merged Dataset, so leaving step 5 and
+// coming back with the same Dataset reuses the previous report instead of
+// re-sending every row to the worker. `lastMergedRef` remembers which Dataset
+// the current (or in-flight) report belongs to.
 export function useDataQuality(request, step, merged) {
   const [qualityData, setQualityData] = useState(null);
   const [qualityPending, setQualityPending] = useState(false);
   const requestIdRef = useRef(0);
+  const lastMergedRef = useRef(null);
 
   useEffect(() => {
     // rows.length === 0 is a legitimate result (e.g. an inner join with no
     // matches) — analyzeDataQuality handles that gracefully, so only bail
     // out when there's genuinely nothing to analyze yet.
-    if (step < 5 || !merged || !merged.rows) {
+    if (!merged || !merged.rows) {
       requestIdRef.current++; // invalidate any in-flight request's response
+      lastMergedRef.current = null;
       setQualityData(null);
       setQualityPending(false);
       return;
     }
+    if (step < 5) return;
+    if (lastMergedRef.current === merged) return; // report already done (or in flight)
+    lastMergedRef.current = merged;
 
     const requestId = ++requestIdRef.current;
     setQualityPending(true);
+    setQualityData(null);
 
     request("quality", { columns: merged.columns, rows: merged.rows })
       .then((result) => {
@@ -33,6 +44,7 @@ export function useDataQuality(request, step, merged) {
       .catch((err) => {
         if (requestId !== requestIdRef.current) return;
         console.error("計算資料品質報告時發生錯誤：", err.message);
+        lastMergedRef.current = null; // let the next visit to step 5 retry
         setQualityPending(false);
       });
   }, [step, merged]);
