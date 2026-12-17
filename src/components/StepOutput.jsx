@@ -237,7 +237,7 @@ function StepOutput(props) {
           </button>
         )}
 
-        <div style={{ display: "flex", gap: 8, width: "100%", paddingTop: 8, borderTop: "1px dashed var(--border-soft)", marginTop: 2, alignItems: "center" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, width: "100%", paddingTop: 8, borderTop: "1px dashed var(--border-soft)", marginTop: 2, alignItems: "center" }}>
           <span style={{ fontSize: 11.5, color: "var(--text-dim)" }}>
             顯示結果：共 {displayCols.length} 欄（已勾選 {displayedSelectedCount} 欄）
           </span>
@@ -324,7 +324,7 @@ function StepOutput(props) {
           ) : null}
         </DragOverlay>
       </DndContext>
-      {outputCols.length === 0 && <div className="empty">還沒有選取任何欄位，回上一步挑選要輸出的欄位。</div>}
+      {outputCols.length === 0 && <div className="empty">還沒有選取任何欄位，請在整理欄位面板勾選要輸出的欄位。</div>}
       {outputCols.length > 0 && displayCols.length === 0 && (
         <div className="empty">沒有符合當前篩選條件的欄位。<br /><button className="btn ghost xs" onClick={resetFilters} style={{ marginTop: 8 }}>清除篩選條件</button></div>
       )}

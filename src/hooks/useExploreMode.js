@@ -1,13 +1,9 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 
-// Explore Mode works from the uploaded files directly — it does not depend on
-// join config or the merged Dataset, so it's usable right after upload. The
-// statistics need every row, which lives in the data worker, so the hook sends
-// the current picks there (utils/exploreAnalysis.js: computeExploreAnalysis)
-// and builds the view from the answer; `view.kind === "loading"` covers the wait.
-export function useExploreMode(request, files) {
-  const [fileAId, setFileAId] = useState(null);
-  const [colA, setColA] = useState(null);
+// Analyze a source or a worker-backed result without transferring its full rows.
+export function useExploreMode(request, files, initialFileId = null, initialColumn = null) {
+  const [fileAId, setFileAId] = useState(initialFileId);
+  const [colA, setColA] = useState(initialColumn);
   const [typeA, setTypeA] = useState("auto");
   const [fileBId, setFileBId] = useState(null);
   const [colB, setColB] = useState(null);

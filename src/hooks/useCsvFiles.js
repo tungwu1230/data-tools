@@ -6,7 +6,7 @@ import { nextId } from "../utils/ids.js";
 // Parsing happens in the data worker (via `request` from useSharedWorker),
 // which also keeps each file's full rows. The main thread's file entries are
 // light: { id, name, headers, rowCount, previewRows } — previewRows is the
-// first few rows, enough for the Step 1 sheet. Anything that needs every row
+// first few rows for the source sheet. Anything that needs every row
 // (merge, Explore Mode) asks the worker by file id.
 export function useCsvFiles(request) {
   const [files, setFiles] = useState([]);
@@ -16,8 +16,8 @@ export function useCsvFiles(request) {
   const [baseFileId, setBaseFileId] = useState(null);
   const fileInputRef = useRef(null);
 
-  const handleUpload = useCallback(async (e) => {
-    const list = Array.from(e.target.files || []);
+  const handleUpload = useCallback(async (inputFiles) => {
+    const list = Array.from(inputFiles || []);
     if (list.length === 0) return;
     setLoadingFiles(true);
     const parsed = [];
@@ -33,11 +33,9 @@ export function useCsvFiles(request) {
         });
         parsed.push({ id, name: f.name, headers, rowCount, previewRows });
       }
-      setFiles((prev) => {
-        const next = [...prev, ...parsed];
-        if (!baseFileId && next.length > 0) setBaseFileId(next[0].id);
-        return next;
-      });
+      setFiles((prev) => [...prev, ...parsed]);
+      setBaseFileId((prev) => prev ?? parsed[0].id);
+      return parsed;
     } catch (err) {
       console.error(err);
       // the batch is dropped as a whole, so free whatever the worker already kept from it
@@ -50,7 +48,7 @@ export function useCsvFiles(request) {
       setUploadStatus(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
-  }, [baseFileId, request]);
+  }, [request]);
 
   const removeFile = useCallback((fileId) => {
     setFiles((prev) => prev.filter((f) => f.id !== fileId));
