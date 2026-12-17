@@ -41,8 +41,15 @@ export function numericSummary(numbers) {
 
 export function buildHistogram(numbers, binCount = 10) {
   if (numbers.length === 0) return [];
-  const min = Math.min(...numbers);
-  const max = Math.max(...numbers);
+  // A plain loop, not Math.min(...numbers): spreading a large array passes
+  // every element as a call argument, which overflows the call stack once a
+  // column has more than ~120k numeric values.
+  let min = Infinity;
+  let max = -Infinity;
+  for (const n of numbers) {
+    if (n < min) min = n;
+    if (n > max) max = n;
+  }
   if (min === max) {
     return [{ binStart: min, binEnd: max, count: numbers.length }];
   }

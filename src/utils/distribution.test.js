@@ -245,3 +245,22 @@ describe("buildAxisTicks", () => {
     expect(buildAxisTicks(10, 3)).toEqual({ ticks: [0, 5, 10], niceMax: 10 });
   });
 });
+
+describe("large inputs", () => {
+  it("buildHistogram handles more values than fit in a call's argument list", () => {
+    const numbers = Array.from({ length: 300000 }, (_, i) => i % 1000);
+    const bins = buildHistogram(numbers, 10);
+    expect(bins).toHaveLength(10);
+    expect(bins[0].binStart).toBe(0);
+    expect(bins[9].binEnd).toBe(999);
+    expect(bins.reduce((s, b) => s + b.count, 0)).toBe(300000);
+  });
+
+  it("buildColumnDistribution works on a 300k-row numeric column", () => {
+    const rows = Array.from({ length: 300000 }, (_, i) => ({ v: String((i * 7) % 5000) }));
+    const dist = buildColumnDistribution(rows, "v");
+    expect(dist.inferredType).toBe("number");
+    expect(dist.isDiscrete).toBe(false);
+    expect(dist.histogram.reduce((s, b) => s + b.count, 0)).toBe(300000);
+  });
+});
