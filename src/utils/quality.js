@@ -17,8 +17,8 @@ export function analyzeDataQuality(dataset) {
   const totalCells = totalRows * totalCols;
   let totalFilledCells = 0;
 
-  const colStats = dataset.columns.map((col) => {
-    const colKey = col.id;
+  // Rows are arrays aligned with dataset.columns (see utils/dataset.js).
+  const colStats = dataset.columns.map((col, colIdx) => {
     const fileName = col.fileName || "未知檔案";
 
     let filledCount = 0;
@@ -29,7 +29,7 @@ export function analyzeDataQuality(dataset) {
     let numMax = -Infinity;
 
     dataset.rows.forEach((r) => {
-      const rawVal = r[colKey];
+      const rawVal = r[colIdx];
       if (rawVal === undefined || rawVal === null) return;
       const valStr = String(rawVal).trim();
       if (valStr === "") return;

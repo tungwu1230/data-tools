@@ -9,8 +9,10 @@ import {
 
 // Explore Mode's number crunching, moved out of useExploreMode so it can run in
 // the data worker next to the raw rows (the main thread only keeps a preview).
-// Takes full files ({ id, rows }) and the user's picks; returns plain data the
-// hook turns into a view.
+// Takes full files ({ id, headers, rows }) and the user's picks; returns plain
+// data the hook turns into a view. File rows are arrays aligned with headers
+// (see parseCsvText), so columns are read by index; the distribution helpers
+// only do `row[column]`, which works with an index as well as with a name.
 
 // "auto" defers to buildColumnDistribution's own heuristics (both the number/text
 // split and the discrete/continuous split); "discrete"/"continuous" force the
@@ -24,8 +26,11 @@ export function distOptsForType(type) {
 }
 
 export function computeExploreAnalysis({ fileA, colA, typeA = "auto", fileB = null, colB = null, typeB = "auto" }) {
-  const distA = fileA && colA ? buildColumnDistribution(fileA.rows, colA, distOptsForType(typeA)) : null;
-  const distB = fileB && colB ? buildColumnDistribution(fileB.rows, colB, distOptsForType(typeB)) : null;
+  const idxA = fileA && colA ? fileA.headers.indexOf(colA) : -1;
+  const idxB = fileB && colB ? fileB.headers.indexOf(colB) : -1;
+  // `column` on the result keeps the header name, not the index used to read it.
+  const distA = fileA && colA ? { ...buildColumnDistribution(fileA.rows, idxA, distOptsForType(typeA)), column: colA } : null;
+  const distB = fileB && colB ? { ...buildColumnDistribution(fileB.rows, idxB, distOptsForType(typeB)), column: colB } : null;
 
   const comparing = !!(fileB && colB && distA && distB);
   const sameFile = comparing && fileA.id === fileB.id;
@@ -50,13 +55,14 @@ export function computeExploreAnalysis({ fileA, colA, typeA = "auto", fileB = nu
   let pairwise = null;
   if (sameFile && !bothDiscreteNumeric) {
     if (distA.inferredType === "number" && distB.inferredType === "number") {
-      const points = buildScatterPoints(fileA.rows, colA, colB);
+      const points = buildScatterPoints(fileA.rows, idxA, idxB);
       pairwise = { kind: "scatter", points, correlation: pearsonCorrelation(points), labelX: colA, labelY: colB };
     } else if (distA.inferredType !== "number" && distB.inferredType !== "number") {
-      pairwise = { kind: "crosstab", table: buildCrossTab(fileA.rows, colA, colB), labelA: colA, labelB: colB };
+      pairwise = { kind: "crosstab", table: buildCrossTab(fileA.rows, idxA, idxB), labelA: colA, labelB: colB };
     } else {
       const [catCol, numCol] = distA.inferredType === "number" ? [colB, colA] : [colA, colB];
-      pairwise = { kind: "grouped", groups: buildGroupedNumericStats(fileA.rows, catCol, numCol), catLabel: catCol, numLabel: numCol };
+      const [catIdx, numIdx] = distA.inferredType === "number" ? [idxB, idxA] : [idxA, idxB];
+      pairwise = { kind: "grouped", groups: buildGroupedNumericStats(fileA.rows, catIdx, numIdx), catLabel: catCol, numLabel: numCol };
     }
   }
 

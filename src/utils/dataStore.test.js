@@ -10,7 +10,18 @@ describe("parseCsvText", () => {
   it("parses headers and rows, skipping empty lines", () => {
     const { headers, rows } = parseCsvText("id,name\n1,a\n\n2,b\n");
     expect(headers).toEqual(["id", "name"]);
-    expect(rows).toEqual([{ id: "1", name: "a" }, { id: "2", name: "b" }]);
+    expect(rows).toEqual([["1", "a"], ["2", "b"]]);
+  });
+
+  it("renames repeated headers the way Papa's header mode does", () => {
+    const { headers, rows } = parseCsvText("a,a,b,a\n1,2,3,4\n");
+    expect(headers).toEqual(["a", "a_1", "b", "a_2"]);
+    expect(rows).toEqual([["1", "2", "3", "4"]]);
+  });
+
+  it("keeps short rows short (missing cells read as undefined)", () => {
+    const { rows } = parseCsvText("a,b,c\n1,2\n");
+    expect(rows[0][2]).toBeUndefined();
   });
 
   it("gives the same result across chunk boundaries and reports progress up to 1", () => {
@@ -19,8 +30,8 @@ describe("parseCsvText", () => {
     const { headers, rows } = parseCsvText(text, (p) => progress.push(p));
     expect(headers).toEqual(["id", "v"]);
     expect(rows).toHaveLength(60000);
-    expect(rows[0]).toEqual({ id: "0", v: "value_0" });
-    expect(rows[59999]).toEqual({ id: "59999", v: "value_59999" });
+    expect(rows[0]).toEqual(["0", "value_0"]);
+    expect(rows[59999]).toEqual(["59999", "value_59999"]);
     expect(progress.length).toBeGreaterThan(0);
     expect(progress[progress.length - 1]).toBe(1);
   });
@@ -29,8 +40,8 @@ describe("parseCsvText", () => {
 describe("createDataStore", () => {
   function setup() {
     const store = createDataStore();
-    const a = store.addFile("A", "a.csv", ["id", "x"], rowsOf(250, (i) => ({ id: String(i), x: `a${i}` })));
-    store.addFile("B", "b.csv", ["id", "y"], rowsOf(10, (i) => ({ id: String(i), y: `b${i}` })));
+    const a = store.addFile("A", "a.csv", ["id", "x"], rowsOf(250, (i) => [String(i), `a${i}`]));
+    store.addFile("B", "b.csv", ["id", "y"], rowsOf(10, (i) => [String(i), `b${i}`]));
     const outputCols = [
       { id: "A::id", fileId: "A", fileName: "a.csv", column: "id" },
       { id: "A::x", fileId: "A", fileName: "a.csv", column: "x" },
@@ -45,6 +56,7 @@ describe("createDataStore", () => {
     expect(a.rowCount).toBe(250);
     expect(a.headers).toEqual(["id", "x"]);
     expect(a.previewRows).toHaveLength(PREVIEW_ROWS);
+    expect(a.previewRows[2]).toEqual({ id: "2", x: "a2" }); // UI gets objects keyed by header
   });
 
   it("merge returns a summary, keeps full rows for quality and export", () => {

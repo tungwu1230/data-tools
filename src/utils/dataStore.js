@@ -15,7 +15,7 @@ export const PREVIEW_ROWS = 100;
 //
 // Kept free of worker APIs (no self/postMessage) so it can be unit-tested.
 export function createDataStore() {
-  const files = new Map(); // fileId -> { id, name, headers, rows }
+  const files = new Map(); // fileId -> { id, name, headers, rows: [[...]] }
   let latest = null; // { id, dataset } — only the newest merge is kept
   let mergeSeq = 0;
 
@@ -25,9 +25,18 @@ export function createDataStore() {
   }
 
   return {
+    // rows are arrays aligned with headers (see parseCsvText). The preview
+    // goes back to the UI as objects keyed by header, the shape it renders.
     addFile(id, name, headers, rows) {
       files.set(id, { id, name, headers, rows });
-      return { headers, rowCount: rows.length, previewRows: rows.slice(0, PREVIEW_ROWS) };
+      const previewRows = rows.slice(0, PREVIEW_ROWS).map((r) => {
+        const o = {};
+        headers.forEach((h, i) => {
+          if (r[i] !== undefined) o[h] = r[i];
+        });
+        return o;
+      });
+      return { headers, rowCount: rows.length, previewRows };
     },
 
     removeFile(id) {
@@ -52,7 +61,7 @@ export function createDataStore() {
         columns: dataset.columns,
         warnings: dataset.warnings,
         total: dataset.total,
-        previewRows: dataset.rows.slice(0, PREVIEW_ROWS),
+        previewRows: dataset.rows.slice(0, PREVIEW_ROWS).map((r) => dataset.rowObject(r)),
       };
     },
 

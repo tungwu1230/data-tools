@@ -24,8 +24,9 @@ concept is named or sharpened.
 - **Output column** — a selected column in the final output. Carries a stable
   **column id**, a source (`fileId` + `originalColumn`), and a display **label**.
 - **Column id** — `${fileId}::${column}`. The stable identity of an output
-  column. A merged row is keyed by column id, *not* by label, so two output
-  columns may share a label without overwriting each other's data.
+  column. A merged row is an array aligned with the dataset's columns, and a
+  cell is looked up by column id (via its position), *not* by label, so two
+  output columns may share a label without overwriting each other's data.
 - **Label** — the display name of an output column. Defaults to the original
   column name; user-renamable in step 3. May be non-unique across columns.
 - **Output column list is derived** — the selection is the single source of
@@ -47,6 +48,8 @@ concept is named or sharpened.
 
 ## Notes for explorers
 
-- Merged rows are **keyed by column id**, not by display label. Two output
+- Merged cells are **addressed by column id**, not by display label. Two output
   columns with the same label both survive; the Dataset emits a warning. This is
-  intentional (see ADR if recorded) — do not "fix" it by keying on label.
+  intentional (see ADR-0001) — do not "fix" it by keying on label. Rows are
+  stored as arrays in column order for speed (see ADR-0002); use
+  `Dataset.cell()` / `rowObject()` / `toMatrix()` rather than raw indexes.
