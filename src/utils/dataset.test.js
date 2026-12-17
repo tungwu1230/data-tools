@@ -31,9 +31,10 @@ describe("Dataset", () => {
     { id: "c1", label: "Name", fileId: "f1", fileName: "f1.csv", originalColumn: "name" },
     { id: "c2", label: "City", fileId: "f1", fileName: "f1.csv", originalColumn: "city" },
   ];
+  // rows are arrays aligned with columns
   const rows = [
-    { c1: "Alice", c2: "Taipei" },
-    { c1: "Bob" }, // missing c2 → treated as empty
+    ["Alice", "Taipei"],
+    ["Bob"], // missing c2 → treated as empty
   ];
 
   it("exposes columns, rows, total", () => {
@@ -48,6 +49,13 @@ describe("Dataset", () => {
     expect(ds.cell(rows[0], "c1")).toBe("Alice");
     expect(ds.cell(rows[1], "c2")).toBe("");
     expect(ds.cell(undefined, "c1")).toBe("");
+    expect(ds.cell(rows[0], "nope")).toBe("");
+  });
+
+  it("rowObject() turns an array row into { [columnId]: value }", () => {
+    const ds = new Dataset({ columns, rows });
+    expect(ds.rowObject(rows[0])).toEqual({ c1: "Alice", c2: "Taipei" });
+    expect(ds.rowObject(rows[1])).toEqual({ c1: "Bob", c2: "" });
   });
 
   it("toMatrix() yields [labels, ...rows] in column order, keyed by id", () => {
@@ -64,7 +72,7 @@ describe("Dataset", () => {
       { id: "c1", label: "name", fileId: "f1", fileName: "f1.csv", originalColumn: "name" },
       { id: "c2", label: "name", fileId: "f2", fileName: "f2.csv", originalColumn: "name" },
     ];
-    const dupRows = [{ c1: "from-base", c2: "from-other" }];
+    const dupRows = [["from-base", "from-other"]];
     const ds = new Dataset({ columns: dupColumns, rows: dupRows });
     expect(ds.warnings.some((w) => w.includes("name") && w.includes("重複"))).toBe(true);
     // both columns survive in the matrix — no data loss

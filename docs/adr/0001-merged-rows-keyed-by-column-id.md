@@ -1,6 +1,6 @@
 # ADR-0001: Merged rows are keyed by column id, not by display label
 
-- **Status**: Accepted
+- **Status**: Accepted; row storage amended by [ADR-0002](0002-array-rows.md)
 - **Date**: 2026-08-07
 - **Decides**: the internal shape of a merged `Dataset`
 

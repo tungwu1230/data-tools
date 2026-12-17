@@ -1,8 +1,14 @@
 import { describe, it, expect } from "vitest";
 import { computeMerge } from "./csv.js";
 
-// minimal file shape: { id, name, headers, rows }
-const file = (id, name, headers, rows) => ({ id, name, headers, rows });
+// file shape: { id, name, headers, rows } with rows as arrays aligned to headers
+// (what parseCsvText produces). Tests write rows as objects for readability.
+const file = (id, name, headers, rows) => ({
+  id,
+  name,
+  headers,
+  rows: rows.map((r) => headers.map((h) => r[h])),
+});
 
 // output column shape: { id, fileId, fileName, column, outputName }
 const oc = (id, fileId, fileName, column, outputName = column) => ({
@@ -35,12 +41,12 @@ describe("computeMerge — returns a Dataset keyed by column id", () => {
   it("left join keeps all base rows; blanks unmatched other columns", () => {
     const ds = computeMerge(base, [other], outputCols, joinConfig, "left");
     expect(ds.total).toBe(2);
-    expect(ds.rows[0]).toEqual({
+    expect(ds.rowObject(ds.rows[0])).toEqual({
       "base::id": "1",
       "base::name": "Alice",
       "other::city": "Taipei",
     });
-    expect(ds.rows[1]).toEqual({
+    expect(ds.rowObject(ds.rows[1])).toEqual({
       "base::id": "2",
       "base::name": "Bob",
       "other::city": "",
@@ -56,7 +62,7 @@ describe("computeMerge — returns a Dataset keyed by column id", () => {
   it("inner join drops base rows with no match in any other file", () => {
     const ds = computeMerge(base, [other], outputCols, joinConfig, "inner");
     expect(ds.total).toBe(1);
-    expect(ds.rows[0]["base::name"]).toBe("Alice");
+    expect(ds.rowObject(ds.rows[0])["base::name"]).toBe("Alice");
   });
 
   it("outer join keeps all base rows and appends unmatched other rows", () => {
@@ -67,7 +73,7 @@ describe("computeMerge — returns a Dataset keyed by column id", () => {
     const ds = computeMerge(base, [o], outputCols, joinConfig, "outer");
     // 2 base rows + 1 unmatched other row
     expect(ds.total).toBe(3);
-    const appended = ds.rows[2];
+    const appended = ds.rowObject(ds.rows[2]);
     expect(appended["other::city"]).toBe("Tainan");
     expect(appended["base::name"]).toBe(""); // base columns blank for appended row
   });
@@ -78,13 +84,13 @@ describe("computeMerge — returns a Dataset keyed by column id", () => {
       { id: "1", city: "Kaohsiung" },
     ]);
     const ds = computeMerge(base, [dupOther], outputCols, joinConfig, "left");
-    expect(ds.rows[0]["other::city"]).toBe("Taipei"); // first wins
+    expect(ds.rowObject(ds.rows[0])["other::city"]).toBe("Taipei"); // first wins
     expect(ds.warnings.some((w) => w.includes("重複值"))).toBe(true);
   });
 
   it("warns and blanks a file that has no join config", () => {
     const ds = computeMerge(base, [other], outputCols, {}, "left");
-    expect(ds.rows[0]["other::city"]).toBe("");
+    expect(ds.rowObject(ds.rows[0])["other::city"]).toBe("");
     expect(ds.warnings.some((w) => w.includes("尚未設定比對欄位"))).toBe(true);
   });
 });
@@ -100,8 +106,8 @@ describe("computeMerge — duplicate output labels (the collision fix)", () => {
     ];
     const ds = computeMerge(b, [o], cols, { other: { theirKey: "id", baseKey: "id" } }, "left");
     // both values survive — no overwrite
-    expect(ds.rows[0]["base::name"]).toBe("Alice");
-    expect(ds.rows[0]["other::name"]).toBe("Alice-Other");
+    expect(ds.rowObject(ds.rows[0])["base::name"]).toBe("Alice");
+    expect(ds.rowObject(ds.rows[0])["other::name"]).toBe("Alice-Other");
     // matrix has two "name" headers, both populated
     expect(ds.toMatrix()).toEqual([
       ["id", "name", "name"],
@@ -118,7 +124,7 @@ describe("computeMerge — duplicate output labels (the collision fix)", () => {
     ];
     const ds = computeMerge(b, [], cols, {}, "left");
     expect(ds.columns.map((c) => c.label)).toEqual(["id", "姓名"]);
-    expect(ds.rows[0]["base::name"]).toBe("Alice");
+    expect(ds.rowObject(ds.rows[0])["base::name"]).toBe("Alice");
     expect(ds.cell(ds.rows[0], "base::name")).toBe("Alice");
   });
 });

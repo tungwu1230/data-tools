@@ -1,5 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { analyzeDataQuality } from "./quality.js";
+import { analyzeDataQuality as analyzeArrays } from "./quality.js";
+
+// Datasets hold rows as arrays aligned with columns. Tests write rows as
+// { [columnId]: value } objects for readability and convert them here.
+function analyzeDataQuality(ds) {
+  if (!ds || !ds.rows) return analyzeArrays(ds);
+  return analyzeArrays({ ...ds, rows: ds.rows.map((r) => (ds.columns || []).map((c) => r[c.id])) });
+}
 
 // minimal Dataset-shaped input: { columns, rows }
 // columns: [{ id, label, fileId, fileName, originalColumn }]

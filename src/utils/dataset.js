@@ -2,9 +2,12 @@
 // (preview, CSV export, TSV copy, data-quality report).
 //
 // It owns the merged-row schema: an ordered list of output columns and the
-// merged rows keyed by *column id* (not by display label). Keying by id means
-// two output columns may share a display label without overwriting each other's
-// data — see CONTEXT.md.
+// merged rows. Each row is an array aligned with `columns` (row[i] belongs to
+// columns[i]), and cells are looked up by *column id* (never by display label)
+// through cell() / rowObject(). Two output columns may therefore share a
+// display label without overwriting each other's data — see CONTEXT.md and
+// docs/adr/0001. Arrays instead of { [columnId]: value } objects make the merge
+// and every later pass over the rows much cheaper at 100k+ rows.
 
 // Resolve the selection-domain output columns into dataset columns.
 // This is the one place that knows the display label = `outputName || column`.
@@ -29,18 +32,35 @@ function duplicateLabelWarnings(columns) {
 
 export class Dataset {
   // columns: [{ id, label, fileId, fileName, originalColumn }]  (ordered)
-  // rows:    [{ [columnId]: value }]
+  // rows:    [[value, ...]]  — one array per row, in `columns` order
   // warnings: operational warnings from the merge (e.g. duplicate join keys)
   constructor({ columns, rows, warnings = [] }) {
     this.columns = columns;
     this.rows = rows;
     this.total = rows.length;
     this.warnings = [...warnings, ...duplicateLabelWarnings(columns)];
+    this.indexById = new Map(columns.map((c, i) => [c.id, i]));
   }
 
-  // read one cell; treats missing/undefined as empty string, like the old code
+  // position of a column id in each row array (-1 if unknown)
+  indexOf(columnId) {
+    const i = this.indexById.get(columnId);
+    return i === undefined ? -1 : i;
+  }
+
+  // read one cell by column id; treats missing/undefined as empty string
   cell(row, columnId) {
-    return row ? row[columnId] ?? "" : "";
+    const i = this.indexOf(columnId);
+    return row && i >= 0 ? row[i] ?? "" : "";
+  }
+
+  // one row as { [columnId]: value } — the shape the UI preview renders
+  rowObject(row) {
+    const out = {};
+    this.columns.forEach((c, i) => {
+      out[c.id] = row[i] ?? "";
+    });
+    return out;
   }
 
   // ordered matrix: first row is the labels, then one array per data row.
@@ -48,7 +68,12 @@ export class Dataset {
   // edge and only this method knows the column order.
   toMatrix() {
     const header = this.columns.map((c) => c.label);
-    const body = this.rows.map((r) => this.columns.map((c) => r[c.id] ?? ""));
+    const n = this.columns.length;
+    const body = this.rows.map((r) => {
+      const out = new Array(n);
+      for (let i = 0; i < n; i++) out[i] = r[i] ?? "";
+      return out;
+    });
     return [header, ...body];
   }
 }
