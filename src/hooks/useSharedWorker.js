@@ -2,14 +2,19 @@ import { useRef, useEffect, useCallback } from "react";
 
 let nextRequestId = 0;
 
-// Lazily creates a single Worker (src/workers/mergeWorker.js) and exposes a
-// request(type, payload) -> Promise interface, routing responses by request
-// id instead of by a single onmessage handler — so two callers (useMerge,
-// useDataQuality) can share one worker without one's response handler
-// clobbering the other's, even if both requests are in flight at once.
+// Lazily creates the single data Worker (src/workers/dataWorker.js) and
+// exposes a request(type, payload, { onProgress }) -> Promise interface,
+// routing responses by request id instead of by a single onmessage handler —
+// so several callers (useCsvFiles, useMerge, useDataQuality, useExploreMode)
+// can share one worker without one's response handler clobbering another's,
+// even with several requests in flight at once.
+//
+// The worker holds the uploaded files' full rows, so there must be exactly one
+// per workbench: create this hook once (in CsvMergeWorkbench) and pass
+// `request` down.
 export function useSharedWorker() {
   const workerRef = useRef(null);
-  const pendingRef = useRef(new Map()); // id -> { resolve, reject }
+  const pendingRef = useRef(new Map()); // id -> { resolve, reject, onProgress }
 
   useEffect(() => {
     return () => {
@@ -19,14 +24,20 @@ export function useSharedWorker() {
     };
   }, []);
 
-  const request = useCallback((type, payload) => {
+  const request = useCallback((type, payload, { onProgress } = {}) => {
     if (!workerRef.current) {
-      const worker = new Worker(new URL("../workers/mergeWorker.js", import.meta.url), { type: "module" });
+      const worker = new Worker(new URL("../workers/dataWorker.js", import.meta.url), { type: "module" });
       worker.onmessage = (event) => {
-        const pending = pendingRef.current.get(event.data.id);
+        const { id, progress, result, error } = event.data;
+        const pending = pendingRef.current.get(id);
         if (!pending) return; // superseded — its caller already stopped waiting
-        pendingRef.current.delete(event.data.id);
-        pending.resolve(event.data.result);
+        if (progress !== undefined) {
+          pending.onProgress?.(progress);
+          return;
+        }
+        pendingRef.current.delete(id);
+        if (error !== undefined) pending.reject(new Error(error));
+        else pending.resolve(result);
       };
       worker.onerror = (err) => {
         // onerror isn't tied to one request id — reject everything in flight
@@ -38,7 +49,7 @@ export function useSharedWorker() {
     }
     const id = ++nextRequestId;
     return new Promise((resolve, reject) => {
-      pendingRef.current.set(id, { resolve, reject });
+      pendingRef.current.set(id, { resolve, reject, onProgress });
       workerRef.current.postMessage({ id, type, payload });
     });
   }, []);

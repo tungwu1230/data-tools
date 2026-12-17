@@ -6,6 +6,7 @@ import { useState, useEffect, useRef } from "react";
 // thread on large datasets. `qualityPending` lets StepDataQuality show a
 // loading state instead of appearing to hang.
 //
+// `merged` is useMerge's summary; the rows themselves stay in the worker.
 // The report is a pure function of the merged Dataset, so leaving step 5 and
 // coming back with the same Dataset reuses the previous report instead of
 // re-sending every row to the worker. `lastMergedRef` remembers which Dataset
@@ -17,10 +18,10 @@ export function useDataQuality(request, step, merged) {
   const lastMergedRef = useRef(null);
 
   useEffect(() => {
-    // rows.length === 0 is a legitimate result (e.g. an inner join with no
+    // total === 0 is a legitimate result (e.g. an inner join with no
     // matches) — analyzeDataQuality handles that gracefully, so only bail
     // out when there's genuinely nothing to analyze yet.
-    if (!merged || !merged.rows) {
+    if (!merged) {
       requestIdRef.current++; // invalidate any in-flight request's response
       lastMergedRef.current = null;
       setQualityData(null);
@@ -35,7 +36,8 @@ export function useDataQuality(request, step, merged) {
     setQualityPending(true);
     setQualityData(null);
 
-    request("quality", { columns: merged.columns, rows: merged.rows })
+    // the merged rows already live in the worker; refer to them by id
+    request("quality", { mergeId: merged.mergeId })
       .then((result) => {
         if (requestId !== requestIdRef.current) return; // superseded by a newer request
         setQualityData(result);

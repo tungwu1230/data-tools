@@ -1019,6 +1019,18 @@ select:focus, .merge-select:focus {
   font-weight: 700;
   color: var(--text);
 }
+.upload-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  margin: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 12px;
+  color: var(--text-dim);
+}
 .progress-bar-bg {
   width: 100%;
   height: 6px;

@@ -29,9 +29,26 @@ const COLUMN_VIRTUALIZE_THRESHOLD = 60;
 const COL_WIDTH = 160;
 const COLUMN_OVERSCAN = 4;
 
+// Shown while the data worker reads an upload batch (the upload modal closes
+// right away, so without this a big file would look like nothing happened).
+function UploadProgress({ status }) {
+  if (!status) return null;
+  const pct = Math.round(status.progress * 100);
+  return (
+    <div className="upload-progress" role="status">
+      <span>
+        正在讀取「{status.name}」{status.count > 1 ? `（第 ${status.index + 1} / ${status.count} 份）` : ""}… {pct}%
+      </span>
+      <div className="progress-bar-bg">
+        <div className="progress-bar-fill" style={{ width: `${pct}%`, background: "var(--accent)" }} />
+      </div>
+    </div>
+  );
+}
+
 function StepFiles(props) {
   const {
-    files, loadingFiles, fileInputRef, handleUpload, removeFile,
+    files, loadingFiles, uploadStatus, fileInputRef, handleUpload, removeFile,
     selections, toggleColumn,
     baseFileId, setBaseFileId,
     activeFileId, setActiveFileId,
@@ -91,6 +108,8 @@ function StepFiles(props) {
           handleUpload={handleUpload}
           loadingFiles={loadingFiles}
         />
+
+        <UploadProgress status={uploadStatus} />
 
         <div className="dropzone" style={{ flexDirection: "column", padding: "60px 24px", textAlign: "center", gap: 16 }}>
           <div style={{ display: "flex", justifyContent: "center" }}>
@@ -178,6 +197,8 @@ function StepFiles(props) {
         handleUpload={handleUpload}
         loadingFiles={loadingFiles}
       />
+
+      <UploadProgress status={uploadStatus} />
 
       {/* Tabs bar for uploaded files + Add Spreadsheet Button */}
       <div className="file-tabs-bar">
@@ -281,7 +302,7 @@ function StepFiles(props) {
                   </tr>
                 </thead>
                 <tbody>
-                  {activeFile.rows.slice(0, 100).map((row, rIdx) => (
+                  {activeFile.previewRows.map((row, rIdx) => (
                     <tr key={rIdx} className="sheet-row">
                       <td className="sheet-row-num">{rIdx + 1}</td>
                       {shouldVirtualizeCols && colStart > 0 && (

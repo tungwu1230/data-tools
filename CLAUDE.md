@@ -12,7 +12,7 @@ This project uses pnpm (pinned via `packageManager` in `package.json`) — don't
 - `pnpm test` — run the Vitest test suite once
 - `pnpm run test:watch` — run Vitest in watch mode
 
-There is no linter or type checker configured in this project. The test suite (Vitest) covers the pure modules under `src/utils/` (`dataset.js`, `csv.js`, `outputColumns.js`); component/hook behavior is not tested.
+There is no linter or type checker configured in this project. The test suite (Vitest) covers the pure modules under `src/utils/` (`dataset.js`, `csv.js`, `outputColumns.js`, `dataStore.js`, …); component/hook behavior is not tested.
 
 ## What this is
 
@@ -24,17 +24,22 @@ The whole app is one component, `CsvMergeWorkbench.jsx`, which is a 5-step wizar
 
 Hook responsibilities and how they connect (see `src/CsvMergeWorkbench.jsx` for the wiring):
 
-- `useCsvFiles` — owns the uploaded file list and which file is the merge base (`baseFile` vs `others`).
+- `useCsvFiles(request)` — owns the uploaded file list and which file is the merge base (`baseFile` vs `others`). Parsing happens in the data worker; main-thread file entries are light (`{ id, name, headers, rowCount, previewRows }`, no full `rows`).
 - `useJoinConfig(files)` — per-non-base-file join key config (`{ theirKey, baseKey }`); prunes entries when a file is removed.
 - `useCollections` — **global, persisted** named column sets ("collections"), saved via `window.storage` (see below), independent of any uploaded file.
 - `useColumnSelection(files, collections)` — per-file column checkboxes plus the prefix-text/collection filter above them. The **single source of truth** for which columns appear in the output. Supports typing `$collection_name$` into the filter box to bulk-select a saved collection's columns (`utils/columns.js`). Prunes state for removed files via the shared `utils/state.js: pruneByKey`.
 - `useOutputColumns(files, selections)` — a **derived view** over `selections`: the output-column list comes straight from the selection (no separate copy). Only renaming/reordering/prefix-suffix live here, as transient overlays (`renameOverlay`, `orderPrefs`) on top of the derivation. Pure derivation lives in `utils/outputColumns.js: buildOutputCols` (the test surface). Reordering survives later selection changes.
-- `useMerge(step, baseFile, others, outputCols, joinConfig)` — recomputes the merged result only when `step >= 4`, and drives CSV export. Returns a `Dataset` value object (see below).
+- `useMerge(request, step, baseFile, others, outputCols, joinConfig, joinType)` — asks the data worker to merge once `step >= 4` (and only again when its inputs change), and drives CSV export / TSV copy. Returns a summary `{ mergeId, columns, warnings, total, previewRows }`; the full `Dataset` (see below) stays in the worker.
+- `useDataQuality(request, step, merged)` / `useExploreMode(request, files)` — ask the data worker for the Step 5 report and Explore Mode statistics by id.
 - `useCollectionSidebar` — local UI-only state for the collections sidebar (list vs. create-new-collection form); calls `useCollections.createCollection` to persist.
 
 State crosses hook boundaries only by **derivation**, never by hand-wired write-back: `useOutputColumns` reads `selections` one-way, so there is no sync code to maintain.
 
 Merge semantics (`utils/csv.js: computeMerge`): returns a **`Dataset`** value object (`utils/dataset.js`) — the single seam between the merge engine and its consumers (preview, CSV export, TSV copy, quality report). The dataset owns an ordered `columns` list and `rows` **keyed by stable column id** (`${fileId}::${column}`), never by display label — so two output columns may share a label without overwriting each other (see ADR-0001). Join type is `left` (default), `inner`, or `outer` (full outer). The base file's rows are always the output row set for left/inner; outer additionally appends unmatched rows from other files. For each `other` file, its rows are indexed into a `Map` keyed by `theirKey`; duplicate keys keep only the first row and emit a warning. Missing join config for a file leaves its columns blank in the output with a warning, rather than failing. The dataset also emits a warning when two output columns share a display label.
+
+### The data worker
+
+`workers/dataWorker.js` is a single Web Worker, created once by `useSharedWorker` in `CsvMergeWorkbench.jsx`, whose `request(type, payload, { onProgress })` is passed to the hooks. It holds every uploaded file's full rows and the latest merge result (`utils/dataStore.js: createDataStore`, the test surface), so whole datasets never cross to the main thread: requests carry ids (`fileId`, `mergeId`) and responses carry summaries with at most `PREVIEW_ROWS` rows. Request types: `parse`, `removeFile`, `merge`, `quality`, `exportCsv` (returns a Blob), `exportTsv`, `explore`. Only the newest merge is kept; asking for an older `mergeId` is an error. If you add a feature that needs every row, add a request type there rather than shipping rows to the main thread.
 
 ### The storage adapter
 
