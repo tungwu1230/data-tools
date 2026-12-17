@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { Download, BarChart2, CheckCircle2, FileText, Search, Activity, Copy, Check } from "lucide-react";
 
-export default function StepDataQuality({ merged, baseFile, files = [], exportCsv, exporting, qualityData, qualityPending }) {
+export default function StepDataQuality({ merged, baseFile, files = [], exportCsv, copyTsv, exporting, qualityData, qualityPending }) {
   const [searchFilter, setSearchFilter] = useState("");
   const [copied, setCopied] = useState(false);
 
@@ -20,14 +20,14 @@ export default function StepDataQuality({ merged, baseFile, files = [], exportCs
   if (!merged || !qualityData) return <div className="empty">尚未計算合併結果。</div>;
 
   const copyToClipboard = () => {
-    if (!merged || merged.rows.length === 0) return;
-    // Dataset.toMatrix() → [labels, ...rows]; join as TSV for spreadsheet paste.
-    const tsvStr = merged.toMatrix().map((row) => row.join("\t")).join("\n");
-
-    navigator.clipboard.writeText(tsvStr).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
+    if (!merged || merged.total === 0) return;
+    // the TSV text is built in the data worker (see useMerge.copyTsv)
+    copyTsv()
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      })
+      .catch((err) => console.error("複製資料時發生錯誤：", err));
   };
 
   return (

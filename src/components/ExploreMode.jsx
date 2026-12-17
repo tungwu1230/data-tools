@@ -336,12 +336,12 @@ function DistCompareChart({ data, labelA, labelB }) {
   );
 }
 
-export default function ExploreMode({ files }) {
+export default function ExploreMode({ files, request }) {
   const {
     fileA, fileAId, setFileAId, colA, setColA, typeA, setTypeA,
     fileB, fileBId, setFileBId, colB, setColB, typeB, setTypeB,
     view, clearCompare,
-  } = useExploreMode(files);
+  } = useExploreMode(request, files);
 
   if (files.length === 0) {
     return <div className="empty">請先在「檔案與欄位」上傳至少一份 CSV，即可使用探索模式檢視欄位分佈。</div>;
@@ -418,6 +418,7 @@ export default function ExploreMode({ files }) {
       </div>
 
       {view.kind === "empty" && <div className="empty">請先選擇欄位 A，開始檢視分佈。</div>}
+      {view.kind === "loading" && <div className="empty">正在計算欄位分佈，請稍候…</div>}
 
       {view.kind === "single" && (
         <div className="explore-panel">

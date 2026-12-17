@@ -1,19 +1,26 @@
 import Papa from "papaparse";
 import { Dataset, columnsFromOutputCols } from "./dataset.js";
 
-export function parseCsvFile(file) {
-  return new Promise((resolve, reject) => {
-    file.text().then((text) => {
-      Papa.parse(text, {
-        header: true,
-        skipEmptyLines: true,
-        complete: (res) => {
-          resolve({ headers: res.meta.fields || [], rows: res.data });
-        },
-        error: (err) => reject(err),
-      });
-    }).catch(reject);
+const PARSE_CHUNK_SIZE = 1024 * 1024; // characters per Papa chunk → one progress update per ~1 MB
+
+// Parses CSV text synchronously, in chunks so the caller can report progress.
+// Runs inside the data worker (see workers/dataWorker.js), never on the main
+// thread. Same Papa options as before (header row, empty lines skipped), so
+// the resulting { headers, rows } shape is unchanged.
+export function parseCsvText(text, onProgress) {
+  let headers = null;
+  const rows = [];
+  Papa.parse(text, {
+    header: true,
+    skipEmptyLines: true,
+    chunkSize: PARSE_CHUNK_SIZE,
+    chunk: (res) => {
+      if (headers === null) headers = res.meta.fields || [];
+      for (const r of res.data) rows.push(r);
+      if (onProgress && text.length > 0) onProgress(Math.min(1, res.meta.cursor / text.length));
+    },
   });
+  return { headers: headers || [], rows };
 }
 
 export function computeMerge(baseFile, others, outputCols, joinConfig, joinType = "left") {

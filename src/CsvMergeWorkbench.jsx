@@ -26,13 +26,13 @@ export default function CsvMergeWorkbench({ storage }) {
   const [step, setStep] = useState(1);
   const [activeFileId, setActiveFileId] = useState(null);
 
-  const { files, loadingFiles, fileInputRef, handleUpload, removeFile, baseFileId, setBaseFileId, baseFile, others } = useCsvFiles();
+  const requestWorker = useSharedWorker();
+  const { files, loadingFiles, uploadStatus, fileInputRef, handleUpload, removeFile, baseFileId, setBaseFileId, baseFile, others } = useCsvFiles(requestWorker);
   const { joinConfig, setJoinConfig, joinType, setJoinType } = useJoinConfig(files);
   const { collections, collectionsLoaded, createCollection, deleteCollection, updateCollection } = useCollections(storage);
   const columnSelection = useColumnSelection(files, collections);
   const outputColumns = useOutputColumns(files, columnSelection.selections);
-  const requestWorker = useSharedWorker();
-  const { merged, mergePending, exporting, exportCsv } = useMerge(requestWorker, step, baseFile, others, outputColumns.outputCols, joinConfig, joinType);
+  const { merged, mergePending, exporting, exportCsv, copyTsv } = useMerge(requestWorker, step, baseFile, others, outputColumns.outputCols, joinConfig, joinType);
   const { qualityData, qualityPending } = useDataQuality(requestWorker, step, merged);
   const sidebar = useCollectionSidebar({ files, collections, createCollection, updateCollection });
 
@@ -115,10 +115,10 @@ export default function CsvMergeWorkbench({ storage }) {
         </div>
 
         <div className={`wb-body ${mode === "merge" && step === 1 ? "flush" : "padded"}`}>
-          {mode === "explore" && <ExploreMode files={files} />}
+          {mode === "explore" && <ExploreMode files={files} request={requestWorker} />}
           {mode === "merge" && step === 1 && (
             <StepFiles
-              files={files} loadingFiles={loadingFiles} fileInputRef={fileInputRef} handleUpload={handleUpload} removeFile={removeFile}
+              files={files} loadingFiles={loadingFiles} uploadStatus={uploadStatus} fileInputRef={fileInputRef} handleUpload={handleUpload} removeFile={removeFile}
               selections={columnSelection.selections} toggleColumn={columnSelection.toggleColumn}
               baseFileId={baseFileId} setBaseFileId={setBaseFileId}
               activeFileId={activeFileId} setActiveFileId={setActiveFileId}
@@ -148,7 +148,7 @@ export default function CsvMergeWorkbench({ storage }) {
             <StepPreview merged={merged} mergePending={mergePending} exporting={exporting} exportCsv={exportCsv} goToStep5={() => setStep(5)} />
           )}
           {mode === "merge" && step === 5 && (
-            <StepDataQuality merged={merged} baseFile={baseFile} files={files} exportCsv={exportCsv} exporting={exporting} qualityData={qualityData} qualityPending={qualityPending} />
+            <StepDataQuality merged={merged} baseFile={baseFile} files={files} exportCsv={exportCsv} copyTsv={copyTsv} exporting={exporting} qualityData={qualityData} qualityPending={qualityPending} />
           )}
         </div>
 

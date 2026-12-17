@@ -31,7 +31,7 @@ export default function StepPreview({ merged, mergePending, exporting, exportCsv
             </tr>
           </thead>
           <tbody>
-            {merged.rows.slice(0, 100).map((r, i) => (
+            {merged.previewRows.map((r, i) => (
               <tr key={i}>
                 {merged.columns.map((c) => (
                   <td key={c.id}>{String(r[c.id] ?? "")}</td>
@@ -42,9 +42,9 @@ export default function StepPreview({ merged, mergePending, exporting, exportCsv
         </table>
       </div>
 
-      {merged.total > 100 && (
+      {merged.total > merged.previewRows.length && (
         <div style={{ fontSize: 11.5, color: "var(--text-faint)", margin: "8px 0" }}>
-          僅預覽前 100 列，匯出檔案會包含全部 {merged.total.toLocaleString()} 列。
+          僅預覽前 {merged.previewRows.length} 列，匯出檔案會包含全部 {merged.total.toLocaleString()} 列。
         </div>
       )}
 
