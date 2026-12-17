@@ -20,17 +20,17 @@ A single-page CSV merge tool (`CSV 合併工作台`, UI text is in Traditional C
 
 ## Architecture
 
-The whole app is one component, `CsvMergeWorkbench.jsx`, which is a 5-step wizard (`Step 1: 檔案與欄位` → `Step 2: 合併設定` → `Step 3: 輸出設定` → `Step 4: 預覽與匯出` → `Step 5: 資料品質報告`). All state lives in custom hooks under `src/hooks/`, one hook per concern, and `CsvMergeWorkbench.jsx` just wires their outputs together and passes props down to presentational components in `src/components/`. When changing behavior, find the owning hook first rather than looking in the components. `StepOutput` (which carries @dnd-kit), `StepDataQuality` and `ExploreMode` are `React.lazy` chunks, preloaded when the page goes idle; keep drag-and-drop imports out of always-loaded hooks (`arrayMove` lives in `utils/outputColumns.js` for that reason).
+`CsvMergeWorkbench.jsx` connects the task-oriented home to a single workspace. WorkspaceSheet shows the selected source or output. The four tools share state across desktop side panels and mobile dialogs. StepOutput (batch editing), StepDataQuality (detailed report) and ExploreMode load on demand. Keep drag-and-drop imports out of always-loaded hooks.
 
 Hook responsibilities and how they connect (see `src/CsvMergeWorkbench.jsx` for the wiring):
 
 - `useCsvFiles(request)` — owns the uploaded file list and which file is the merge base (`baseFile` vs `others`). Parsing happens in the data worker; main-thread file entries are light (`{ id, name, headers, rowCount, previewRows }`, no full `rows`).
-- `useJoinConfig(files)` — per-non-base-file join key config (`{ theirKey, baseKey }`); prunes entries when a file is removed.
+- `useJoinConfig(base, others)` — suggests the first exact header match per pair, retains user overrides by base and secondary file, and tracks confirmation of the current join.
 - `useCollections` — **global, persisted** named column sets ("collections"), saved via `window.storage` (see below), independent of any uploaded file.
 - `useColumnSelection(files, collections)` — per-file column checkboxes plus the prefix-text/collection filter above them. The **single source of truth** for which columns appear in the output. Supports typing `$collection_name$` into the filter box to bulk-select a saved collection's columns (`utils/columns.js`). Prunes state for removed files via the shared `utils/state.js: pruneByKey`.
 - `useOutputColumns(files, selections)` — a **derived view** over `selections`: the output-column list comes straight from the selection (no separate copy). Only renaming/reordering/prefix-suffix live here, as transient overlays (`renameOverlay`, `orderPrefs`) on top of the derivation. Pure derivation lives in `utils/outputColumns.js: buildOutputCols` (the test surface). Reordering survives later selection changes.
-- `useMerge(request, step, baseFile, others, outputCols, joinConfig, joinType)` — asks the data worker to merge once `step >= 4` (and only again when its inputs change), and drives CSV export / TSV copy. Returns a summary `{ mergeId, columns, warnings, total, previewRows }`; the full `Dataset` (see below) stays in the worker.
-- `useDataQuality(request, step, merged)` / `useExploreMode(request, files)` — ask the data worker for the Step 5 report and Explore Mode statistics by id.
+- `useMerge(request, active, baseFile, others, outputCols, joinConfig, joinType)` — schedules a worker preview when all keys and at least one output column are present. Only summaries matching the current inputs enable export.
+- `useDataQuality` / `useExploreMode` — analyze a source file or the current output in the worker. Output exploration uses disambiguated analysis headers without changing CSV labels.
 - `useCollectionSidebar` — local UI-only state for the collections sidebar (list vs. create-new-collection form); calls `useCollections.createCollection` to persist.
 
 State crosses hook boundaries only by **derivation**, never by hand-wired write-back: `useOutputColumns` reads `selections` one-way, so there is no sync code to maintain.

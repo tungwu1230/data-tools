@@ -10,7 +10,11 @@ export function useColumnSelection(files, collections) {
   // drop selection/filter state for files that no longer exist
   useEffect(() => {
     const validIds = new Set(files.map((f) => f.id));
-    setSelections((prev) => pruneByKey(prev, validIds));
+    setSelections((prev) => {
+      const next = { ...pruneByKey(prev, validIds) };
+      for (const file of files) next[file.id] ??= new Set(file.headers);
+      return next;
+    });
     setFilterMode((prev) => pruneByKey(prev, validIds));
   }, [files]);
 
@@ -91,8 +95,10 @@ export function useColumnSelection(files, collections) {
     });
   }, [visibleHeaders]);
 
+  const selectAll = checked => setSelections(Object.fromEntries(files.map(f => [f.id, new Set(checked ? f.headers : [])])));
+
   return {
-    selections, filterMode, toggleColumn, visibleHeaders,
+    selectAll, selections, filterMode, toggleColumn, visibleHeaders,
     updateFilter, clearFilter, selectAllVisible, clearVisible,
   };
 }

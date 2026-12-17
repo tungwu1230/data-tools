@@ -1,9 +1,11 @@
+import { analysisHeaders } from "./workspace.js";
+import { Dataset } from "./dataset.js";
 import Papa from "papaparse";
 import { computeMerge } from "./csv.js";
 import { analyzeDataQuality } from "./quality.js";
 import { computeExploreAnalysis } from "./exploreAnalysis.js";
 
-// How many rows the main thread gets to show (Step 1 sheet, Step 4 preview).
+// How many rows the main thread gets to show (source and result previews).
 export const PREVIEW_ROWS = 100;
 
 // The data worker's state: every uploaded file's full rows and the latest
@@ -20,8 +22,15 @@ export function createDataStore() {
   let mergeSeq = 0;
 
   function getMerged(mergeId) {
-    if (!latest || latest.id !== mergeId) throw new Error("合併結果已過期，請重新進入預覽步驟。");
+    if (!latest || latest.id !== mergeId) throw new Error("合併結果已過期，請重新整理合併設定。");
     return latest.dataset;
+  }
+
+  function analysisFile(id) {
+    if (files.has(id)) return files.get(id);
+    if (!latest || id !== "result:" + latest.id) return null;
+    const { columns, rows } = latest.dataset;
+    return { id, name: "輸出結果", headers: analysisHeaders(columns), rows };
   }
 
   return {
@@ -30,7 +39,7 @@ export function createDataStore() {
     addFile(id, name, headers, rows) {
       files.set(id, { id, name, headers, rows });
       const previewRows = rows.slice(0, PREVIEW_ROWS).map((r) => {
-        const o = {};
+        const o = Object.create(null);
         headers.forEach((h, i) => {
           if (r[i] !== undefined) o[h] = r[i];
         });
@@ -50,7 +59,8 @@ export function createDataStore() {
     merge({ baseFileId, otherIds, outputCols, joinConfig, joinType }) {
       const baseFile = files.get(baseFileId) || null;
       const others = otherIds.map((id) => files.get(id)).filter(Boolean);
-      const dataset = computeMerge(baseFile, others, outputCols, joinConfig, joinType);
+      const matchCounts = {};
+      const dataset = computeMerge(baseFile, others, outputCols, joinConfig, joinType, matchCounts);
       if (!dataset) {
         latest = null;
         return null;
@@ -58,6 +68,7 @@ export function createDataStore() {
       latest = { id: ++mergeSeq, dataset };
       return {
         mergeId: latest.id,
+        matchCounts,
         columns: dataset.columns,
         warnings: dataset.warnings,
         total: dataset.total,
@@ -65,7 +76,14 @@ export function createDataStore() {
       };
     },
 
-    quality(mergeId) {
+    quality(mergeId, fileId) {
+      if (fileId) {
+        const file = files.get(fileId);
+        const columns = file.headers.map(label => ({
+          id: fileId + "::" + label, label, fileId, fileName: file.name, originalColumn: label,
+        }));
+        return analyzeDataQuality(new Dataset({ columns, rows: file.rows }));
+      }
       return analyzeDataQuality(getMerged(mergeId));
     },
 
@@ -81,10 +99,10 @@ export function createDataStore() {
 
     explore({ fileAId, colA, typeA, fileBId, colB, typeB }) {
       return computeExploreAnalysis({
-        fileA: files.get(fileAId) || null,
+        fileA: analysisFile(fileAId) || null,
         colA,
         typeA,
-        fileB: fileBId ? files.get(fileBId) || null : null,
+        fileB: fileBId ? analysisFile(fileBId) || null : null,
         colB,
         typeB,
       });

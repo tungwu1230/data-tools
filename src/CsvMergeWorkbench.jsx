@@ -1,234 +1,357 @@
-import { useState, useEffect, lazy, Suspense } from "react";
+import { lazy, Suspense, useMemo, useState, useEffect } from "react";
+import { ArrowRight, Download, Info } from "lucide-react";
 import { CSS } from "./styles.js";
+import "./workspace.css";
+import { useSharedWorker } from "./hooks/useSharedWorker.js";
 import { useCsvFiles } from "./hooks/useCsvFiles.js";
 import { useJoinConfig } from "./hooks/useJoinConfig.js";
+import { useMerge } from "./hooks/useMerge.js";
+import { useDataQuality } from "./hooks/useDataQuality.js";
 import { useCollections } from "./hooks/useCollections.js";
 import { useCollectionSidebar } from "./hooks/useCollectionSidebar.js";
 import { useColumnSelection } from "./hooks/useColumnSelection.js";
 import { useOutputColumns } from "./hooks/useOutputColumns.js";
-import { useSharedWorker } from "./hooks/useSharedWorker.js";
-import { useMerge } from "./hooks/useMerge.js";
-import { useDataQuality } from "./hooks/useDataQuality.js";
-import StepTab from "./components/StepTab.jsx";
+import { analysisHeaders } from "./utils/workspace.js";
+import { tasks, Brand, WorkspaceHome, Toolbar } from "./components/WorkspaceHome.jsx";
+import { Panel, Modal, ColumnsPanel, JoinPanel, QualityPanel } from "./components/WorkspacePanels.jsx";
+import WorkspaceSheet from "./components/WorkspaceSheet.jsx";
 import CollectionsSidebar from "./components/CollectionsSidebar.jsx";
-import StepFiles from "./components/StepFiles.jsx";
-import StepMergeConfig from "./components/StepMergeConfig.jsx";
-import StepPreview from "./components/StepPreview.jsx";
 import ColumnSelectionSidebar from "./components/ColumnSelectionSidebar.jsx";
-import { ArrowLeft, ArrowRight, Activity, GitMerge } from "lucide-react";
 
-
-// Steps 3 and 5 and Explore mode load on demand, so the first visit only
-// downloads what Step 1 needs (drag-and-drop lives in StepOutput). They are
-// also fetched in the background once the page is idle, so switching to them
-// is normally instant.
-const loadStepOutput = () => import("./components/StepOutput.jsx");
-const loadStepDataQuality = () => import("./components/StepDataQuality.jsx");
-const loadExploreMode = () => import("./components/ExploreMode.jsx");
-const StepOutput = lazy(loadStepOutput);
-const StepDataQuality = lazy(loadStepDataQuality);
-const ExploreMode = lazy(loadExploreMode);
-
-function usePreloadOnIdle(loaders) {
-  useEffect(() => {
-    const run = () => loaders.forEach((load) => load().catch(() => {}));
-    if (typeof window.requestIdleCallback === "function") {
-      const id = window.requestIdleCallback(run, { timeout: 3000 });
-      return () => window.cancelIdleCallback(id);
-    }
-    const t = setTimeout(run, 1500);
-    return () => clearTimeout(t);
-  }, []);
-}
-
-const stepFallback = <div className="empty">載入中…</div>;
+const Batch = lazy(() => import("./components/StepOutput.jsx"));
+const Report = lazy(() => import("./components/StepDataQuality.jsx"));
+const Explore = lazy(() => import("./components/ExploreMode.jsx"));
+const breakpoint = "(max-width:800px)";
+const modalTitles = {
+  help: "使用說明",
+  batch: "批次編輯",
+  report: "資料品質",
+  selection: "選取與套用集合",
+  sets: "管理欄位集合",
+  remove: "移除來源檔案",
+  download: "確認下載範圍",
+};
 
 export default function CsvMergeWorkbench({ storage }) {
-  const [mode, setMode] = useState("merge"); // "merge" | "explore" — explore mode works right after upload, independent of wizard step-gating
-  const [step, setStep] = useState(1);
-  const [activeFileId, setActiveFileId] = useState(null);
-
-  const requestWorker = useSharedWorker();
-  usePreloadOnIdle([loadStepOutput, loadStepDataQuality, loadExploreMode]);
-  const { files, loadingFiles, uploadStatus, fileInputRef, handleUpload, removeFile, baseFileId, setBaseFileId, baseFile, others } = useCsvFiles(requestWorker);
-  const { joinConfig, setJoinConfig, joinType, setJoinType } = useJoinConfig(files);
-  const { collections, collectionsLoaded, createCollection, deleteCollection, updateCollection } = useCollections(storage);
-  const columnSelection = useColumnSelection(files, collections);
-  const outputColumns = useOutputColumns(files, columnSelection.selections);
-  const { merged, mergePending, exporting, exportCsv, copyTsv } = useMerge(requestWorker, step, baseFile, others, outputColumns.outputCols, joinConfig, joinType);
-  const { qualityData, qualityPending } = useDataQuality(requestWorker, step, merged);
-  const sidebar = useCollectionSidebar({ files, collections, createCollection, updateCollection });
-
-  const canStep2 = files.length > 0 && outputColumns.outputCols.length > 0;
-  const canStep3 = canStep2 && (files.length <= 1 || others.every((f) => joinConfig[f.id]?.theirKey && joinConfig[f.id]?.baseKey));
-  const canStep4 = canStep3 && outputColumns.outputCols.length > 0;
-  const canStep5 = canStep4 && merged && merged.total > 0;
-
-  const isNextDisabled = () => {
-    if (step === 1) return !canStep2;
-    if (step === 2) return !canStep3;
-    if (step === 3) return !canStep4;
-    if (step === 4) return !canStep5;
-    return true;
+  const [mobile, setMobile] = useState(() => matchMedia(breakpoint).matches);
+  useEffect(() => {
+    const mq = matchMedia(breakpoint);
+    const update = () => setMobile(mq.matches);
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+  const [home, setHome] = useState(true);
+  const [task, setTask] = useState("join");
+  const [panel, setPanel] = useState(null);
+  const [dialog, setDialog] = useState(null);
+  const [activeId, setActive] = useState(null);
+  const [selectionId, setSelectionId] = useState(null);
+  const [column, setColumn] = useState(0);
+  const [sample, setSample] = useState(false);
+  const request = useSharedWorker();
+  const csv = useCsvFiles(request);
+  const { files, baseFile, others, fileInputRef, uploadStatus, loadingFiles } = csv;
+  const join = useJoinConfig(baseFile, others);
+  const sets = useCollections(storage);
+  const sidebar = useCollectionSidebar({ files, ...sets });
+  const selection = useColumnSelection(files, sets.collections);
+  const output = useOutputColumns(files, selection.selections);
+  const hasColumns = output.outputCols.length > 0;
+  const merge = useMerge(
+    request,
+    join.ready && hasColumns,
+    baseFile,
+    others,
+    output.outputCols,
+    join.joinConfig,
+    join.joinType,
+  );
+  const { merged, mergePending, mergeError, exporting, exportCsv } = merge;
+  const source = files.find((f) => f.id === activeId) || null;
+  const { qualityData, qualityPending, qualityError } = useDataQuality(
+    request,
+    panel === "quality" || dialog === "report",
+    source || merged,
+  );
+  const analysis = useMemo(
+    () =>
+      merged
+        ? [
+            ...files,
+            {
+              id: "result:" + merged.mergeId,
+              name: "輸出結果",
+              headers: analysisHeaders(merged.columns),
+              rowCount: merged.total,
+            },
+          ]
+        : files,
+    [files, merged],
+  );
+  const target = source || analysis[files.length] || files[0];
+  const status = !hasColumns
+    ? "請到「整理欄位」選取至少一欄。"
+    : !join.ready
+      ? "請到「合併 CSV」指定比對欄位。"
+      : mergePending
+        ? "正在更新預覽…"
+        : mergeError
+          ? "合併失敗，請檢查比對設定。"
+          : null;
+  const close = () => setDialog(null);
+  const pick = () => {
+    if (!loadingFiles) fileInputRef.current.click();
   };
-
+  function choose(id, index = 0) {
+    setColumn(index);
+    setPanel(id);
+    if (id === "join" || id === "columns") setActive(null);
+    else if (!source && !merged) setActive(files[0]?.id);
+  }
+  function enter(next) {
+    setHome(false);
+    setActive(task === "explore" || task === "quality" ? next[0].id : null);
+    setPanel(task === "join" && next.length === 1 ? null : task);
+    setColumn(0);
+  }
+  async function upload(list, demo = false) {
+    if (Array.from(list).some((f) => !f.name.toLowerCase().endsWith(".csv"))) {
+      alert("請選擇 CSV 檔案。");
+      fileInputRef.current.value = "";
+      return;
+    }
+    if (loadingFiles || !list.length) return;
+    const parsed = await csv.handleUpload(list);
+    if (!parsed) return;
+    setSample(demo);
+    if (home) enter([...files, ...parsed]);
+    else choose("join");
+  }
+  function download() {
+    if (!hasColumns) return choose("columns");
+    if (!join.confirmed || !join.ready) return choose("join");
+    if (source) return setDialog("download");
+    exportCsv();
+  }
+  function remove() {
+    csv.removeFile(source.id);
+    setActive(null);
+    setPanel(null);
+    close();
+    if (files.length === 1) {
+      setHome(true);
+      setSample(false);
+    }
+  }
+  const inspect = (i) => choose("explore", i);
+  const toolbar = <Toolbar active={panel} choose={choose} />;
+  const done = () => setPanel(null);
+  const joinAction =
+    files.length === 1 ? (
+      <button className="primary full" onClick={pick}>
+        加入第二份檔案
+      </button>
+    ) : !hasColumns ? (
+      <button className="primary full" onClick={() => choose("columns")}>
+        選取輸出欄位
+      </button>
+    ) : (
+      <button
+        className="primary full"
+        disabled={!merged}
+        onClick={() => {
+          join.confirm();
+          done();
+        }}
+      >
+        {join.confirmed ? "查看合併結果" : "確認比對設定"}
+        <ArrowRight />
+      </button>
+    );
   return (
-    <div className="wb">
+    <>
       <style>{CSS}</style>
-
-      {mode === "merge" && (
-        <CollectionsSidebar
-          collections={collections}
-          collectionsLoaded={collectionsLoaded}
-          deleteCollection={deleteCollection}
-          files={files}
-          sidebarMode={sidebar.sidebarMode}
-          createMode={sidebar.createMode}
-          setCreateMode={sidebar.setCreateMode}
-          createName={sidebar.createName}
-          setCreateName={sidebar.setCreateName}
-          manualText={sidebar.manualText}
-          setManualText={sidebar.setManualText}
-          fromDataFileId={sidebar.fromDataFileId}
-          setFromDataFileId={sidebar.setFromDataFileId}
-          fromDataChecked={sidebar.fromDataChecked}
-          toggleFromDataChecked={sidebar.toggleFromDataChecked}
-          fromDataFilterText={sidebar.fromDataFilterText}
-          setFromDataFilterText={sidebar.setFromDataFilterText}
-          editingId={sidebar.editingId}
-          openCreateBlank={sidebar.openCreateBlank}
-          openEditCollection={sidebar.openEditCollection}
-          cancelCreate={sidebar.cancelCreate}
-          saveCollection={sidebar.saveCollection}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".csv,text/csv"
+        multiple
+        hidden
+        onChange={(e) => upload(e.target.files)}
+      />
+      {home || !files.length ? (
+        <WorkspaceHome
+          task={task}
+          choose={setTask}
+          resume={files.length ? () => enter(files) : null}
+          upload={upload}
+          pick={pick}
+          busy={loadingFiles}
+          help={() => setDialog("help")}
         />
-      )}
-
-      <div className="wb-main">
-        <div className="wb-head">
-          <div className="wb-mode-toggle">
-            <button
-              className={`wb-mode-btn ${mode === "merge" ? "active" : ""}`}
-              onClick={() => setMode("merge")}
-              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-            >
-              <GitMerge size={13} />
-              <span>合併模式</span>
-            </button>
-            <button
-              className={`wb-mode-btn ${mode === "explore" ? "active" : ""}`}
-              onClick={() => setMode("explore")}
-              disabled={files.length === 0}
-              title={files.length === 0 ? "請先上傳至少一份 CSV" : "檢視欄位分佈，不需先完成合併設定"}
-              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-            >
-              <Activity size={13} />
-              <span>探索模式</span>
-            </button>
-          </div>
-
-          {mode === "merge" && (
-            <div className="wb-steps">
-              <StepTab n={1} label="檔案與欄位" active={step === 1} done={step > 1} onClick={() => setStep(1)} />
-              <StepTab n={2} label="合併設定" active={step === 2} done={step > 2} onClick={() => canStep2 && setStep(2)} disabled={!canStep2} />
-              <StepTab n={3} label="輸出設定" active={step === 3} done={step > 3} onClick={() => canStep3 && setStep(3)} disabled={!canStep3} />
-              <StepTab n={4} label="預覽與匯出" active={step === 4} done={step > 4} onClick={() => canStep4 && setStep(4)} disabled={!canStep4} />
-              <StepTab n={5} label="資料品質報告" active={step === 5} done={false} onClick={() => canStep5 && setStep(5)} disabled={!canStep5} />
+      ) : (
+        <main className="workspace">
+          <header>
+            <div className="row">
+              <Brand home={() => setHome(true)} />
+              <span className="sep" />
+              <button className="bare back" onClick={() => setHome(true)}>
+                首頁
+              </button>
             </div>
-          )}
-        </div>
-
-        <div className={`wb-body ${mode === "merge" && step === 1 ? "flush" : "padded"}`}>
-          <Suspense fallback={stepFallback}>
-          {mode === "explore" && <ExploreMode files={files} request={requestWorker} />}
-          {mode === "merge" && step === 1 && (
-            <StepFiles
-              files={files} loadingFiles={loadingFiles} uploadStatus={uploadStatus} fileInputRef={fileInputRef} handleUpload={handleUpload} removeFile={removeFile}
-              selections={columnSelection.selections} toggleColumn={columnSelection.toggleColumn}
-              baseFileId={baseFileId} setBaseFileId={setBaseFileId}
-              activeFileId={activeFileId} setActiveFileId={setActiveFileId}
-            />
-          )}
-          {mode === "merge" && step === 2 && (
-            <StepMergeConfig
-              files={files} baseFileId={baseFileId} setBaseFileId={setBaseFileId}
-              others={others} joinConfig={joinConfig} setJoinConfig={setJoinConfig}
-              joinType={joinType} setJoinType={setJoinType}
-              selections={columnSelection.selections}
-              outputCols={outputColumns.outputCols}
-            />
-          )}
-          {mode === "merge" && step === 3 && (
-            <StepOutput
-              files={files} collections={collections}
-              outputCols={outputColumns.outputCols} selectedOutIds={outputColumns.selectedOutIds} toggleOutSelect={outputColumns.toggleOutSelect}
-              selectAllOut={outputColumns.selectAllOut} clearOutSel={outputColumns.clearOutSel}
-              selectOutIds={outputColumns.selectOutIds} deselectOutIds={outputColumns.deselectOutIds}
-              prefixVal={outputColumns.prefixVal} setPrefixVal={outputColumns.setPrefixVal} suffixVal={outputColumns.suffixVal} setSuffixVal={outputColumns.setSuffixVal}
-              applyPrefixSuffix={outputColumns.applyPrefixSuffix} reorderOutputCols={outputColumns.reorderOutputCols} renameOutputCol={outputColumns.renameOutputCol}
-              resetOutputName={outputColumns.resetOutputName} resetSelectedOutputNames={outputColumns.resetSelectedOutputNames}
-            />
-          )}
-          {mode === "merge" && step === 4 && (
-            <StepPreview merged={merged} mergePending={mergePending} exporting={exporting} exportCsv={exportCsv} goToStep5={() => setStep(5)} />
-          )}
-          {mode === "merge" && step === 5 && (
-            <StepDataQuality merged={merged} baseFile={baseFile} files={files} exportCsv={exportCsv} copyTsv={copyTsv} exporting={exporting} qualityData={qualityData} qualityPending={qualityPending} />
-          )}
-          </Suspense>
-        </div>
-
-        {mode === "merge" && (
-          <div className="wb-foot">
-            <button
-              className="btn ghost"
-              style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
-              disabled={step === 1}
-              onClick={() => setStep((s) => Math.max(1, s - 1))}
-            >
-              <ArrowLeft size={14} />
-              <span>上一步</span>
-            </button>
-            {step < 5 ? (
-              <button
-                className="btn primary"
-                style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
-                disabled={isNextDisabled()}
-                onClick={() => setStep((s) => s + 1)}
-              >
-                <span>{step === 4 ? "查看資料品質報告" : "下一步"}</span>
-                <ArrowRight size={14} />
+            {!mobile && toolbar}
+            <div className="row">
+              <button className="bare desktop" aria-label="使用說明" onClick={() => setDialog("help")}>
+                <Info />
               </button>
-            ) : (
               <button
-                className="btn primary"
-                style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
-                onClick={exportCsv}
-                disabled={exporting || !merged || merged.total === 0}
+                className="primary"
+                disabled={exporting || mergePending || merged?.total === 0 || !!mergeError}
+                onClick={download}
               >
-                <span>{exporting ? "匯出中…" : "匯出 CSV"}</span>
+                <Download />
+                {exporting ? "匯出中…" : "下載 CSV"}
               </button>
+            </div>
+          </header>
+          <div className="board">
+            <WorkspaceSheet
+              {...{ files, merged, source, pick, inspect, sample, status, choose }}
+              remove={() => setDialog("remove")}
+              confirmed={join.confirmed}
+              setSource={(f) => {
+                setActive(f?.id);
+                done();
+              }}
+            />
+            {panel && (
+              <Panel
+                key={panel}
+                mobile={mobile}
+                close={done}
+                title={tasks.find((t) => t.id === panel).label}
+                action={panel === "join" ? joinAction : null}
+              >
+                {panel === "join" && <JoinPanel {...{ csv, join, merged }} />}
+                {panel === "columns" && (
+                  <ColumnsPanel {...{ files, selection, output }} advanced={setDialog} />
+                )}
+                {panel === "explore" && target && (
+                  <Suspense fallback="載入中…">
+                    <div className="wb analysis">
+                      <Explore
+                        key={target.id + ":" + column}
+                        files={analysis}
+                        request={request}
+                        initialFileId={target.id}
+                        initialColumn={target.headers[column]}
+                      />
+                    </div>
+                  </Suspense>
+                )}
+                {panel === "quality" && (
+                  <QualityPanel
+                    error={qualityError}
+                    report={qualityData}
+                    source={source}
+                    inspect={inspect}
+                    details={() => (join.confirmed ? setDialog("report") : choose("join"))}
+                    approved={join.confirmed}
+                  />
+                )}
+              </Panel>
             )}
           </div>
-        )}
-      </div>
-
-      {mode === "merge" && step === 1 && files.length > 0 && (
-        <ColumnSelectionSidebar
-          files={files}
-          activeFileId={activeFileId}
-          setActiveFileId={setActiveFileId}
-          selections={columnSelection.selections}
-          toggleColumn={columnSelection.toggleColumn}
-          visibleHeaders={columnSelection.visibleHeaders}
-          filterMode={columnSelection.filterMode}
-          updateFilter={columnSelection.updateFilter}
-          clearFilter={columnSelection.clearFilter}
-          selectAllVisible={columnSelection.selectAllVisible}
-          clearVisible={columnSelection.clearVisible}
-          collections={collections}
-          openCreateFromFile={sidebar.openCreateFromFile}
-        />
+          {mobile && toolbar}
+        </main>
       )}
-    </div>
+      {dialog && (
+        <Modal title={modalTitles[dialog]} wide={["batch", "report"].includes(dialog)} close={close}>
+          <Suspense fallback="載入中…">
+            {dialog === "help" && (
+              <div className="stack">
+                <p>選擇工具並匯入 UTF-8 CSV。兩份以上的檔案會優先推薦第一個同名欄位，下載前請確認比對鍵。</p>
+                <p>點擊表頭可探索分布。下載與複製使用完整輸出結果，畫面只預覽前 100 列。</p>
+                <p>檔案只在瀏覽器內處理，重新整理會清除檔案，已儲存的欄位集合會保留。</p>
+              </div>
+            )}
+            {dialog === "remove" && (
+              <>
+                <p className="break">移除「{source.name}」及其欄位設定？</p>
+                <button className="primary full" onClick={remove}>
+                  確認移除
+                </button>
+              </>
+            )}
+            {dialog === "download" && (
+              <>
+                <p>
+                  目前顯示來源檔，將下載輸出結果的 {merged?.total} 列、{merged?.columns.length} 欄。
+                </p>
+                <button
+                  className="primary full"
+                  onClick={() => {
+                    close();
+                    exportCsv();
+                  }}
+                >
+                  下載輸出結果
+                </button>
+              </>
+            )}
+            {dialog === "batch" && (
+              <div className="wb advanced">
+                <Batch files={files} collections={sets.collections} {...output} />
+              </div>
+            )}
+            {dialog === "report" && (
+              <div className="wb advanced">
+                <Report
+                  {...merge}
+                  {...{ files, baseFile, qualityData, qualityPending }}
+                  exportCsv={download}
+                />
+              </div>
+            )}
+            {dialog === "selection" && (
+              <>
+                <button className="text" onClick={() => setDialog("sets")}>
+                  管理欄位集合
+                </button>
+                <div className="wb advanced">
+                  <ColumnSelectionSidebar
+                    files={files}
+                    activeFileId={selectionId}
+                    setActiveFileId={setSelectionId}
+                    {...selection}
+                    collections={sets.collections}
+                    openCreateFromFile={(...args) => {
+                      sidebar.openCreateFromFile(...args);
+                      setDialog("sets");
+                    }}
+                  />
+                </div>
+              </>
+            )}
+            {dialog === "sets" && (
+              <>
+                <button className="text" onClick={() => setDialog("selection")}>
+                  返回欄位選取
+                </button>
+                <div className="wb advanced">
+                  <CollectionsSidebar files={files} {...sets} {...sidebar} />
+                </div>
+              </>
+            )}
+          </Suspense>
+        </Modal>
+      )}
+      {uploadStatus && (
+        <div className="loading" role="status">
+          讀取中 {uploadStatus.index + 1} / {uploadStatus.count} · {uploadStatus.name} ·{" "}
+          {Math.round(uploadStatus.progress * 100)}%
+        </div>
+      )}
+    </>
   );
 }

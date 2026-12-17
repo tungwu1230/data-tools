@@ -336,12 +336,12 @@ function DistCompareChart({ data, labelA, labelB }) {
   );
 }
 
-export default function ExploreMode({ files, request }) {
+export default function ExploreMode({ files, request, initialFileId, initialColumn }) {
   const {
     fileA, fileAId, setFileAId, colA, setColA, typeA, setTypeA,
     fileB, fileBId, setFileBId, colB, setColB, typeB, setTypeB,
     view, clearCompare,
-  } = useExploreMode(request, files);
+  } = useExploreMode(request, files, initialFileId, initialColumn);
 
   if (files.length === 0) {
     return <div className="empty">請先在「檔案與欄位」上傳至少一份 CSV，即可使用探索模式檢視欄位分佈。</div>;
@@ -355,7 +355,7 @@ export default function ExploreMode({ files, request }) {
           <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text)" }}>探索模式：檢視欄位分佈</span>
         </div>
         <p className="explore-toolbar-desc">
-          直接從已上傳的原始檔案觀察單一欄位的分佈，或加入第二個欄位做比較——不需要先完成合併設定。
+          選擇來源檔或輸出結果，也可以加入第二個欄位比較。
         </p>
 
         <div className="explore-picker-row">

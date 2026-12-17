@@ -1,12 +1,4 @@
 export const CSS = `
-html, body {
-  margin: 0;
-  padding: 0;
-  height: 100vh;
-  width: 100vw;
-  overflow: hidden;
-}
-
 .wb {
   --bg-canvas: #eef1f3;
   --bg-canvas-line: #e3e8eb;
@@ -597,7 +589,7 @@ html, body {
 
 
 
-.merge-select, select {
+.merge-select, .wb select {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -607,7 +599,7 @@ html, body {
   padding: 7px 10px;
   width: 100%;
 }
-select:focus, .merge-select:focus {
+.wb select:focus, .merge-select:focus {
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-dim);
@@ -684,7 +676,7 @@ select:focus, .merge-select:focus {
 .stat .n { font-family: var(--mono); font-size: 20px; font-weight: 700; color: var(--accent-strong); font-variant-numeric: tabular-nums; }
 .stat .l { font-size: 10.5px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .05em; margin-top: 2px; }
 
-.warn { border: 1px solid var(--amber-line); background: var(--amber-dim); color: #8a5a10; border-radius: 10px; padding: 11px 14px; font-size: 11.5px; margin-bottom: 16px; line-height: 1.65; }
+.wb .warn { border: 1px solid var(--amber-line); background: var(--amber-dim); color: #8a5a10; border-radius: 10px; padding: 11px 14px; font-size: 11.5px; margin-bottom: 16px; line-height: 1.65; }
 
 .final-preview-wrap { overflow: auto; border: 1px solid var(--border); border-radius: 12px; max-height: 420px; }
 .final-preview { border-collapse: collapse; font-family: var(--mono); font-size: 11.5px; white-space: nowrap; width: 100%; }

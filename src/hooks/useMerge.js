@@ -1,67 +1,48 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 
-// computes the merge once the wizard reaches step 4, and drives CSV export and
-// TSV copy. Everything runs in the data worker (via `request` from
-// useSharedWorker), which already holds every file's rows: the main thread
-// sends only ids and settings, and gets back a small summary —
-// { mergeId, columns, warnings, total, previewRows } — instead of the full
-// merged rows. The full result stays in the worker under `mergeId` for the
-// quality report and export. `mergePending` lets Step 3 → 4 show a loading state.
-//
-// The merge only depends on its inputs, not on which of steps 4/5 is showing:
-// moving 4 → 5 (or 5 → 4, or 4 → 3 → 4 with nothing changed) reuses the
-// previous result. `lastInputsRef` remembers the inputs of the last merge.
-export function useMerge(request, step, baseFile, others, outputCols, joinConfig, joinType = "left") {
-  const [merged, setMerged] = useState(null);
-  const [mergePending, setMergePending] = useState(false);
+// Bind each result to its inputs so a changed key or selection invalidates
+// preview, report and export synchronously, even before the next effect.
+export function useMerge(request, active, baseFile, others, outputCols, joinConfig, joinType) {
   const [exporting, setExporting] = useState(false);
-  const requestIdRef = useRef(0);
-  const lastInputsRef = useRef(null);
-
-  const active = step >= 4;
-  const joinConfigKey = JSON.stringify(joinConfig);
+  const [response, setResponse] = useState(null);
+  const inputs = useMemo(
+    () =>
+      active
+        ? {
+            baseFileId: baseFile.id,
+            otherIds: others.map((f) => f.id),
+            outputCols,
+            joinConfig,
+            joinType,
+          }
+        : null,
+    [active, baseFile, others, outputCols, joinConfig, joinType],
+  );
 
   useEffect(() => {
-    if (!active) return;
+    if (!inputs) return;
+    let current = true;
+    // Coalesce rapid edits before scheduling a full worker merge.
+    const timer = setTimeout(() => {
+      request("merge", inputs).then(
+        (merged) => {
+          if (current) setResponse({ inputs, merged });
+        },
+        (error) => {
+          if (current) setResponse({ inputs, error });
+        },
+      );
+    }, 100);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [inputs, request]);
 
-    const last = lastInputsRef.current;
-    if (
-      last &&
-      last.baseFile === baseFile &&
-      last.others === others &&
-      last.outputCols === outputCols &&
-      last.joinConfigKey === joinConfigKey &&
-      last.joinType === joinType
-    ) {
-      return; // same inputs as the merge already done (or in flight)
-    }
-    lastInputsRef.current = { baseFile, others, outputCols, joinConfigKey, joinType };
-
-    const requestId = ++requestIdRef.current;
-    setMergePending(true);
-    setMerged(null);
-
-    request("merge", {
-      baseFileId: baseFile ? baseFile.id : null,
-      otherIds: others.map((f) => f.id),
-      outputCols,
-      joinConfig,
-      joinType,
-    })
-      .then((summary) => {
-        if (requestId !== requestIdRef.current) return; // superseded by a newer request
-        setMerged(summary);
-        setMergePending(false);
-      })
-      .catch((err) => {
-        // without this, a failed merge leaves mergePending stuck true forever
-        if (requestId !== requestIdRef.current) return;
-        console.error("合併資料時發生錯誤：", err.message);
-        lastInputsRef.current = null; // let the next visit to step 4 retry
-        setMergePending(false);
-      });
-    // eslint-disable-next-line
-  }, [active, baseFile, others, outputCols, joinConfigKey, joinType]);
+  const fresh = inputs && response?.inputs === inputs;
+  const merged = fresh ? response.merged : null;
+  const mergePending = !!inputs && !fresh;
+  const mergeError = fresh ? response.error : null;
 
   const exportCsv = useCallback(async () => {
     if (!merged || merged.total === 0) return;
@@ -79,7 +60,7 @@ export function useMerge(request, step, baseFile, others, outputCols, joinConfig
       URL.revokeObjectURL(url);
     } catch (err) {
       console.error("匯出 CSV 時發生錯誤：", err.message);
-      alert("匯出 CSV 時發生錯誤，請重新進入預覽步驟後再試一次。");
+      alert("匯出 CSV 時發生錯誤，請檢查輸出結果後再試一次。");
     } finally {
       setExporting(false);
     }
@@ -101,5 +82,5 @@ export function useMerge(request, step, baseFile, others, outputCols, joinConfig
     return textPromise.then((text) => navigator.clipboard.writeText(text));
   }, [merged, request]);
 
-  return { merged, mergePending, exporting, exportCsv, copyTsv };
+  return { merged, mergePending, mergeError, exporting, exportCsv, copyTsv };
 }

@@ -51,7 +51,7 @@ function colIndex(file, name) {
   return file.headers.indexOf(name);
 }
 
-export function computeMerge(baseFile, others, outputCols, joinConfig, joinType = "left") {
+export function computeMerge(baseFile, others, outputCols, joinConfig, joinType = "left", matchCounts = {}) {
   if (!baseFile || outputCols.length === 0) return null;
   const warnings = [];
   const maps = {};
@@ -80,6 +80,7 @@ export function computeMerge(baseFile, others, outputCols, joinConfig, joinType 
       }
     });
     if (dup > 0) warnings.push(`「${f.name}」的比對欄位「${cfg.theirKey}」有 ${dup} 筆重複值，合併時只取第一筆相符的資料。`);
+    matchCounts[f.id] = 0;
     maps[f.id] = { map, cfg, file: f, baseKeyIdx: colIndex(baseFile, cfg.baseKey) };
   });
 
@@ -104,6 +105,7 @@ export function computeMerge(baseFile, others, outputCols, joinConfig, joinType 
       const baseKeyVal = entry.baseKeyIdx < 0 ? undefined : baseRow[entry.baseKeyIdx];
       const matchObj = baseKeyVal !== undefined && baseKeyVal !== "" ? entry.map.get(baseKeyVal) : undefined;
       if (matchObj) {
+        matchCounts[f.id]++;
         matchObj.used = true;
         matchedEntries[f.id] = matchObj.row;
       } else {
