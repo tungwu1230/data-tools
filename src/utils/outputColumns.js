@@ -58,3 +58,12 @@ export function buildOutputCols(files, selections, orderPrefs = [], renameOverla
     };
   });
 }
+
+// Move one item to a new index (same result as @dnd-kit/sortable's arrayMove).
+// Kept here so the always-loaded hooks don't pull drag-and-drop code into the
+// first bundle; the drag-and-drop UI itself (StepOutput) loads on demand.
+export function arrayMove(array, from, to) {
+  const next = array.slice();
+  next.splice(to < 0 ? next.length + to : to, 0, next.splice(from, 1)[0]);
+  return next;
+}

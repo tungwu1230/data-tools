@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildOutputCols } from "./outputColumns.js";
+import { buildOutputCols, arrayMove } from "./outputColumns.js";
 
 const f = (id, name, headers) => ({ id, name, headers });
 const sel = (cols) => new Set(cols);
@@ -88,5 +88,14 @@ describe("buildOutputCols — order overlay (the order-wipe fix)", () => {
   it("ignores orderPrefs ids that are no longer selected (stale-tolerant)", () => {
     const out = buildOutputCols(files, { a: sel(["x"]) }, ["a::ghost", "a::x"]);
     expect(out.map((o) => o.id)).toEqual(["a::x"]);
+  });
+});
+
+describe("arrayMove", () => {
+  it("moves an item forwards and backwards without mutating the input", () => {
+    const a = ["a", "b", "c", "d"];
+    expect(arrayMove(a, 0, 2)).toEqual(["b", "c", "a", "d"]);
+    expect(arrayMove(a, 3, 1)).toEqual(["a", "d", "b", "c"]);
+    expect(a).toEqual(["a", "b", "c", "d"]);
   });
 });

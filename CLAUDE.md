@@ -20,7 +20,7 @@ A single-page CSV merge tool (`CSV 合併工作台`, UI text is in Traditional C
 
 ## Architecture
 
-The whole app is one component, `CsvMergeWorkbench.jsx`, which is a 5-step wizard (`Step 1: 檔案與欄位` → `Step 2: 合併設定` → `Step 3: 輸出設定` → `Step 4: 預覽與匯出` → `Step 5: 資料品質報告`). All state lives in custom hooks under `src/hooks/`, one hook per concern, and `CsvMergeWorkbench.jsx` just wires their outputs together and passes props down to presentational components in `src/components/`. When changing behavior, find the owning hook first rather than looking in the components.
+The whole app is one component, `CsvMergeWorkbench.jsx`, which is a 5-step wizard (`Step 1: 檔案與欄位` → `Step 2: 合併設定` → `Step 3: 輸出設定` → `Step 4: 預覽與匯出` → `Step 5: 資料品質報告`). All state lives in custom hooks under `src/hooks/`, one hook per concern, and `CsvMergeWorkbench.jsx` just wires their outputs together and passes props down to presentational components in `src/components/`. When changing behavior, find the owning hook first rather than looking in the components. `StepOutput` (which carries @dnd-kit), `StepDataQuality` and `ExploreMode` are `React.lazy` chunks, preloaded when the page goes idle; keep drag-and-drop imports out of always-loaded hooks (`arrayMove` lives in `utils/outputColumns.js` for that reason).
 
 Hook responsibilities and how they connect (see `src/CsvMergeWorkbench.jsx` for the wiring):
 
