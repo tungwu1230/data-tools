@@ -1,7 +1,8 @@
 import { lazy, Suspense, useMemo, useState, useEffect } from "react";
 import { ArrowRight, Download, Info } from "lucide-react";
-import { CSS } from "./styles.js";
-import "./workspace.css";
+import "./styles/tokens.css";
+import "./styles/workspace.css";
+import "./styles/legacy.css";
 import { useSharedWorker } from "./hooks/useSharedWorker.js";
 import { useCsvFiles } from "./hooks/useCsvFiles.js";
 import { useJoinConfig } from "./hooks/useJoinConfig.js";
@@ -15,6 +16,7 @@ import { analysisHeaders } from "./utils/workspace.js";
 import { tasks, Brand, WorkspaceHome, Toolbar } from "./components/WorkspaceHome.jsx";
 import { Panel, Modal, ColumnsPanel, JoinPanel, QualityPanel } from "./components/WorkspacePanels.jsx";
 import WorkspaceSheet from "./components/WorkspaceSheet.jsx";
+import { Button } from "./components/ui/index.js";
 import CollectionsSidebar from "./components/CollectionsSidebar.jsx";
 import ColumnSelectionSidebar from "./components/ColumnSelectionSidebar.jsx";
 
@@ -148,16 +150,17 @@ export default function CsvMergeWorkbench({ storage }) {
   const done = () => setPanel(null);
   const joinAction =
     files.length === 1 ? (
-      <button className="primary full" onClick={pick}>
+      <Button variant="primary" full onClick={pick}>
         加入第二份檔案
-      </button>
+      </Button>
     ) : !hasColumns ? (
-      <button className="primary full" onClick={() => choose("columns")}>
+      <Button variant="primary" full onClick={() => choose("columns")}>
         選取輸出欄位
-      </button>
+      </Button>
     ) : (
-      <button
-        className="primary full"
+      <Button
+        variant="primary"
+        full
         disabled={!merged}
         onClick={() => {
           join.confirm();
@@ -166,11 +169,10 @@ export default function CsvMergeWorkbench({ storage }) {
       >
         {join.confirmed ? "查看合併結果" : "確認比對設定"}
         <ArrowRight />
-      </button>
+      </Button>
     );
   return (
     <>
-      <style>{CSS}</style>
       <input
         ref={fileInputRef}
         type="file"
@@ -195,23 +197,28 @@ export default function CsvMergeWorkbench({ storage }) {
             <div className="row">
               <Brand home={() => setHome(true)} />
               <span className="sep" />
-              <button className="bare back" onClick={() => setHome(true)}>
+              <Button variant="bare" className="back" onClick={() => setHome(true)}>
                 首頁
-              </button>
+              </Button>
             </div>
             {!mobile && toolbar}
             <div className="row">
-              <button className="bare desktop" aria-label="使用說明" onClick={() => setDialog("help")}>
+              <Button
+                variant="bare"
+                className="desktop"
+                aria-label="使用說明"
+                onClick={() => setDialog("help")}
+              >
                 <Info />
-              </button>
-              <button
-                className="primary"
+              </Button>
+              <Button
+                variant="primary"
                 disabled={exporting || mergePending || merged?.total === 0 || !!mergeError}
                 onClick={download}
               >
                 <Download />
                 {exporting ? "匯出中…" : "下載 CSV"}
-              </button>
+              </Button>
             </div>
           </header>
           <div className="board">
@@ -278,9 +285,9 @@ export default function CsvMergeWorkbench({ storage }) {
             {dialog === "remove" && (
               <>
                 <p className="break">移除「{source.name}」及其欄位設定？</p>
-                <button className="primary full" onClick={remove}>
+                <Button variant="primary" full onClick={remove}>
                   確認移除
-                </button>
+                </Button>
               </>
             )}
             {dialog === "download" && (
@@ -288,15 +295,16 @@ export default function CsvMergeWorkbench({ storage }) {
                 <p>
                   目前顯示來源檔，將下載輸出結果的 {merged?.total} 列、{merged?.columns.length} 欄。
                 </p>
-                <button
-                  className="primary full"
+                <Button
+                  variant="primary"
+                  full
                   onClick={() => {
                     close();
                     exportCsv();
                   }}
                 >
                   下載輸出結果
-                </button>
+                </Button>
               </>
             )}
             {dialog === "batch" && (
@@ -315,9 +323,9 @@ export default function CsvMergeWorkbench({ storage }) {
             )}
             {dialog === "selection" && (
               <>
-                <button className="text" onClick={() => setDialog("sets")}>
+                <Button variant="text" onClick={() => setDialog("sets")}>
                   管理欄位集合
-                </button>
+                </Button>
                 <div className="wb advanced">
                   <ColumnSelectionSidebar
                     files={files}
@@ -335,9 +343,9 @@ export default function CsvMergeWorkbench({ storage }) {
             )}
             {dialog === "sets" && (
               <>
-                <button className="text" onClick={() => setDialog("selection")}>
+                <Button variant="text" onClick={() => setDialog("selection")}>
                   返回欄位選取
-                </button>
+                </Button>
                 <div className="wb advanced">
                   <CollectionsSidebar files={files} {...sets} {...sidebar} />
                 </div>

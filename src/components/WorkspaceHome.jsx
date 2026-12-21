@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { TaskArt, logo } from "./TaskArt.jsx";
 import { sampleFiles } from "../utils/sampleFiles.js";
+import { Button } from "./ui/index.js";
 
 export const tasks = [
   { id: "join", label: "合併 CSV", desc: "用共同欄位串接資料", Icon: GitMerge },
@@ -20,17 +21,17 @@ export const tasks = [
 ];
 export function Brand({ home }) {
   return (
-    <button className="brand" aria-label="首頁" onClick={home}>
+    <Button className="brand" aria-label="首頁" onClick={home}>
       {logo}
       <span>Data Tools</span>
-    </button>
+    </Button>
   );
 }
 export function Toolbar({ active, choose }) {
   return (
     <nav className="toolbar" aria-label="資料工具">
       {tasks.map(({ id, label, Icon }) => (
-        <button
+        <Button
           className={"tool " + (active === id ? "active" : "")}
           key={id}
           aria-pressed={active === id}
@@ -38,7 +39,7 @@ export function Toolbar({ active, choose }) {
         >
           <Icon />
           {label}
-        </button>
+        </Button>
       ))}
     </nav>
   );
@@ -50,17 +51,17 @@ export function WorkspaceHome({ task, choose, pick, upload, help, resume, busy }
         <Brand />
         <div className="row">
           {resume ? (
-            <button className="text" onClick={resume}>
+            <Button variant="text" onClick={resume}>
               返回工作台 →
-            </button>
+            </Button>
           ) : (
             <small className="desktop">
               <Lock /> 檔案只在此裝置處理
             </small>
           )}
-          <button className="bare" aria-label="使用說明" onClick={help}>
+          <Button variant="bare" aria-label="使用說明" onClick={help}>
             <Info />
-          </button>
+          </Button>
         </div>
       </header>
       <main className="home">
@@ -68,7 +69,7 @@ export function WorkspaceHome({ task, choose, pick, upload, help, resume, busy }
         <p className="lead">選一項工作開始，匯入後隨時可以切換工具。</p>
         <div className="cards">
           {tasks.map(({ id, label, desc }, i) => (
-            <button
+            <Button
               key={id}
               className={"card " + (task === id ? "active" : "")}
               aria-pressed={task === id}
@@ -78,7 +79,7 @@ export function WorkspaceHome({ task, choose, pick, upload, help, resume, busy }
               <TaskArt index={i} />
               <b>{label}</b>
               <small>{desc}</small>
-            </button>
+            </Button>
           ))}
         </div>
         <div
@@ -101,24 +102,24 @@ export function WorkspaceHome({ task, choose, pick, upload, help, resume, busy }
                 ? "加入要合併的 CSV 檔案"
                 : "加入 CSV，開始" + tasks.find((t) => t.id === task).label}
           </h2>
-          <button className="primary" onClick={pick} disabled={busy}>
+          <Button variant="primary" onClick={pick} disabled={busy}>
             <Upload />
             選擇 CSV 檔案
-          </button>
+          </Button>
           <small>
             <span className="desktop">也可以拖放檔案到這裡　·　</span>UTF-8 編碼，支援多檔匯入
           </small>
         </div>
         <div className="sample">
           {resume ? (
-            <button className="text" onClick={resume}>
+            <Button variant="text" onClick={resume}>
               使用現有資料 <ArrowRight />
-            </button>
+            </Button>
           ) : (
-            <button className="text" disabled={busy} onClick={() => upload(sampleFiles(), true)}>
+            <Button variant="text" disabled={busy} onClick={() => upload(sampleFiles(), true)}>
               <Table2 />
               用訂單與會員範例試試 <ArrowRight />
-            </button>
+            </Button>
           )}
         </div>
         <div className="homefoot">

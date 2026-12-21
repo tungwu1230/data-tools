@@ -203,7 +203,10 @@ function CrossTab({ table, labelA, labelB }) {
                   <td
                     key={b}
                     title={`${a} × ${b}：${count} 筆`}
-                    style={{ background: `rgba(28, 93, 143, ${alpha * 0.65})`, color: alpha > 0.55 ? "#fff" : "var(--text)" }}
+                    style={{
+                      background: `rgb(var(--legacy-heatmap-rgb) / ${alpha * 0.65})`,
+                      color: alpha > 0.55 ? "var(--color-text-inverse)" : "var(--text)",
+                    }}
                   >
                     {count}
                   </td>

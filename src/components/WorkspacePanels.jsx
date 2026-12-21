@@ -1,5 +1,6 @@
 import { ArrowUp, ArrowDown, ArrowRight, X, Folder, SlidersHorizontal } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Button, Checkbox, Input, Select } from "./ui/index.js";
 
 export function Modal({ title, close, children, wide = false }) {
   const ref = useRef(null);
@@ -12,9 +13,9 @@ export function Modal({ title, close, children, wide = false }) {
     <dialog ref={ref} aria-label={title} onCancel={close} className={"dialog " + (wide ? "wide" : "")}>
       <div className="spread">
         <h2>{title}</h2>
-        <button className="bare" aria-label="關閉" onClick={close}>
+        <Button variant="bare" aria-label="關閉" onClick={close}>
           <X />
-        </button>
+        </Button>
       </div>
       {children}
     </dialog>
@@ -25,16 +26,16 @@ export function Panel({ title, mobile, children, close, action }) {
     <aside className="drawer" aria-label={title}>
       <div className="title spread">
         <h2>{title}</h2>
-        <button className="bare" aria-label="關閉面板" onClick={close}>
+        <Button variant="bare" aria-label="關閉面板" onClick={close}>
           <X />
-        </button>
+        </Button>
       </div>
       <div className="body stack">{children}</div>
       <div className="actions">
         {action || (
-          <button className="primary full" onClick={close}>
+          <Button variant="primary" full onClick={close}>
             完成
-          </button>
+          </Button>
         )}
       </div>
     </aside>
@@ -55,10 +56,10 @@ const types = [
 ];
 function Venn({ type }) {
   return (
-    <svg viewBox="0 0 60 36" aria-hidden="true" stroke="#155748" strokeWidth="1.6" fill="none">
-      <circle cx="21" cy="18" r="15" fill={type === "inner" ? "none" : "#81c7a1"} />
-      <circle cx="39" cy="18" r="15" fill={type === "outer" ? "#81c7a1" : "none"} />
-      {type === "inner" && <path fill="#81c7a1" d="M30 6a15 15 0 0 1 0 24 15 15 0 0 1 0-24" />}
+    <svg className="venn" viewBox="0 0 60 36" aria-hidden="true" strokeWidth="1.6">
+      <circle className={type === "inner" ? undefined : "on"} cx="21" cy="18" r="15" />
+      <circle className={type === "outer" ? "on" : undefined} cx="39" cy="18" r="15" />
+      {type === "inner" && <path className="on" d="M30 6a15 15 0 0 1 0 24 15 15 0 0 1 0-24" />}
     </svg>
   );
 }
@@ -77,19 +78,17 @@ export function JoinPanel({ csv, join, merged }) {
     <>
       <label>
         <b>主檔案</b>
-        <select value={baseFile.id} onChange={(e) => setBaseFileId(e.target.value)}>
-          {files.map((f) => (
-            <option key={f.id} value={f.id}>
-              {f.name}
-            </option>
-          ))}
-        </select>
+        <Select
+          value={baseFile.id}
+          onChange={(e) => setBaseFileId(e.target.value)}
+          options={files.map((f) => ({ value: f.id, label: f.name }))}
+        />
       </label>
       <hr />
       <h3>如何保留資料列？</h3>
       <div className="choices">
         {types.map(([id, label]) => (
-          <button
+          <Button
             key={id}
             aria-pressed={join.joinType === id}
             className={join.joinType === id ? "active" : ""}
@@ -97,7 +96,7 @@ export function JoinPanel({ csv, join, merged }) {
           >
             <Venn type={id} />
             {label}
-          </button>
+          </Button>
         ))}
       </div>
       <small>{types.find((t) => t[0] === join.joinType)[2]}</small>
@@ -117,15 +116,12 @@ export function JoinPanel({ csv, join, merged }) {
                   <small>
                     {i ? "副檔" : "主檔"} · {source.name}
                   </small>
-                  <select
+                  <Select
                     value={join.joinConfig[f.id][field]}
                     onChange={(e) => join.changeKey(f.id, field, e.target.value)}
-                  >
-                    <option value="">選擇比對欄位</option>
-                    {source.headers.map((h) => (
-                      <option key={h}>{h}</option>
-                    ))}
-                  </select>
+                    placeholder="選擇比對欄位"
+                    options={source.headers}
+                  />
                 </label>
               );
             })}
@@ -168,16 +164,16 @@ export function ColumnsPanel({ files, selection, output, advanced }) {
   return (
     <>
       <div className="row wrap">
-        <button onClick={() => advanced("selection")}>
+        <Button onClick={() => advanced("selection")}>
           <Folder />
           欄位集合
-        </button>
-        <button onClick={() => advanced("batch")}>
+        </Button>
+        <Button onClick={() => advanced("batch")}>
           <SlidersHorizontal />
           批次編輯
-        </button>
+        </Button>
       </div>
-      <input
+      <Input
         type="search"
         placeholder="搜尋來源或欄位名稱"
         value={query}
@@ -187,12 +183,12 @@ export function ColumnsPanel({ files, selection, output, advanced }) {
         <b>
           輸出 {cols.length} / {cols.length + hidden.length} 欄
         </b>
-        <button className="text" onClick={() => selection.selectAll(true)}>
+        <Button variant="text" onClick={() => selection.selectAll(true)}>
           全選
-        </button>
-        <button className="text" onClick={() => selection.selectAll(false)}>
+        </Button>
+        <Button variant="text" onClick={() => selection.selectAll(false)}>
           清除
-        </button>
+        </Button>
       </div>
       <small>取消勾選不影響比對。重名欄位可在這裡改名。</small>
       <div>
@@ -200,8 +196,7 @@ export function ColumnsPanel({ files, selection, output, advanced }) {
           const i = indices.get(c.id);
           return (
             <div className="fields row" key={c.id}>
-              <input
-                type="checkbox"
+              <Checkbox
                 aria-label={"選取 " + c.column}
                 checked={i !== undefined}
                 onChange={() => selection.toggleColumn(c.fileId, c.column)}
@@ -211,8 +206,7 @@ export function ColumnsPanel({ files, selection, output, advanced }) {
                   {c.fileName} · {c.column}
                 </div>
                 {i !== undefined && (
-                  <input
-                    type="text"
+                  <Input
                     aria-label={"輸出欄名 " + c.column}
                     value={c.outputName}
                     onChange={(e) => rename(c.id, e.target.value)}
@@ -221,16 +215,16 @@ export function ColumnsPanel({ files, selection, output, advanced }) {
               </div>
               {i !== undefined && (
                 <>
-                  <button disabled={!i} aria-label="上移" onClick={() => move(c.id, cols[i - 1].id)}>
+                  <Button disabled={!i} aria-label="上移" onClick={() => move(c.id, cols[i - 1].id)}>
                     <ArrowUp />
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     disabled={i === cols.length - 1}
                     aria-label="下移"
                     onClick={() => move(c.id, cols[i + 1].id)}
                   >
                     <ArrowDown />
-                  </button>
+                  </Button>
                 </>
               )}
             </div>
@@ -254,17 +248,17 @@ export function QualityPanel({ report, source, inspect, details, approved, error
         {report.totalCells - report.totalFilledCells} 個空白儲存格 · {report.totalRows} 列
       </div>
       {!source && (
-        <button onClick={details}>
+        <Button onClick={details}>
           {approved ? "詳細報告與複製 TSV" : "先確認比對設定"} <ArrowRight />
-        </button>
+        </Button>
       )}
       <h3>各欄位缺漏</h3>
       {report.colStats.map((s, i) => (
         <div key={s.id}>
           <div className="spread">
-            <button className="text clip" onClick={() => inspect(i)}>
+            <Button variant="text" className="clip" onClick={() => inspect(i)}>
               {s.outputName}
-            </button>
+            </Button>
             <small>{s.emptyCount} 筆缺漏</small>
           </div>
           <Meter percent={s.completenessPct} />

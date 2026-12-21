@@ -1,5 +1,6 @@
 import { ChartNoAxesColumn } from "lucide-react";
 import { useVirtualScroll } from "../hooks/useVirtualScroll.js";
+import { Button } from "./ui/index.js";
 
 // For both raw and merged previews, past this many
 // columns only the ones in view (plus a few either side) are mounted, so a
@@ -55,10 +56,10 @@ export default function StepPreview({ merged, mergePending, inspect }) {
             {leftSpacer("th")}
             {visibleColumns.map(({ id, label }, i) => (
               <th key={id} style={cellStyle}>
-                <button onClick={() => inspect(i + colStart)} title={"查看 " + label + " 分布"}>
+                <Button onClick={() => inspect(i + colStart)} title={"查看 " + label + " 分布"}>
                   <span className="clip">{label}</span>
                   <ChartNoAxesColumn />
-                </button>
+                </Button>
               </th>
             ))}
             {rightSpacer("th")}

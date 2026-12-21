@@ -1,0 +1,154 @@
+/*
+ * Design tokens — the single source for colours, type, spacing, radius and
+ * shadows. workspace.css (main UI) and legacy.css (advanced dialogs) only
+ * reference these variables; do not add raw colour values elsewhere.
+ */
+:root {
+  /* ── Brand / primary (green) ─────────────────────────────── */
+  --color-primary: #08634f;
+  --color-primary-hover: #064c3c;
+  --color-primary-strong: #14755b; /* selected card outline */
+  --color-primary-text: #275d4b; /* text on --color-note-bg */
+  --color-primary-fill: #369579; /* meter fill */
+  --color-primary-shadow: #053c2712;
+
+  /* Green tints, lightest roles first */
+  --color-note-bg: #eff5f0;
+  --color-selected-bg: #eef7ef; /* active card, active join type */
+  --color-accent-subtle: #e6f4eb; /* advanced dialogs' accent tint */
+  --color-nav-active-bg: #e5f2e9;
+  --color-tag-bg: #e3f3e9;
+  --color-drop-active-bg: #e2f2e6;
+  --color-track-bg: #e6eeea;
+
+  /* ── Neutrals ────────────────────────────────────────────── */
+  --color-bg: #f8f9f6;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f1f6f1; /* button hover, table header */
+  --color-row-hover: #f3f8f4;
+  --color-text: #172f2b;
+  --color-text-secondary: #53665e;
+  --color-text-subtle: #63756d;
+  --color-text-muted: #64766f;
+  --color-text-faint: #7b8d84;
+  --color-text-inverse: #ffffff;
+  --color-icon-muted: #638c7d;
+  --color-border: #dce3de;
+  --color-border-subtle: #e6ebe7; /* table grid lines */
+  --color-border-strong: #cbd6ce;
+  --color-border-hover: #a6bdb0;
+  --color-border-dashed: #aabdb1;
+  --color-focus-ring: #70bdab;
+
+  /* ── Status ──────────────────────────────────────────────── */
+  --color-warning-bg: #fff5df;
+  --color-warning-text: #86531b;
+  --color-notice-bg: #fff6e6;
+  --color-notice-text: #805819;
+  --color-quality-good: #22c55e;
+  --color-quality-fair: #eab308;
+  --color-quality-poor: #ef4444;
+
+  /* ── Illustrations ───────────────────────────────────────── */
+  --color-venn-stroke: #155748;
+  --color-venn-fill: #81c7a1;
+
+  /* ── Overlays & shadows ──────────────────────────────────── */
+  --color-backdrop: #142c275c;
+  --color-overlay: #142c274f;
+  --color-loading-veil: #ffffffdd;
+  --shadow-primary: 0 2px 3px var(--color-primary-shadow);
+  --shadow-card: 0 2px 4px #15312404;
+  --shadow-panel: 0 2px 6px #172f2b04;
+  --shadow-dialog: 0 16px 80px #112b2440;
+
+  /* ── Typography ──────────────────────────────────────────── */
+  --font-sans: Inter, Arial, "PingFang TC", "Noto Sans CJK TC", sans-serif;
+  --font-brand: Arial;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  --line-height-base: 1.55;
+  --font-size-2xs: 11px;
+  --font-size-xs: 12px;
+  --font-size-sm: 13px;
+  --font-size-md: 14px; /* body */
+  --font-size-lg: 15px;
+  --font-size-xl: 16px;
+  --font-size-2xl: 17px;
+  --font-size-3xl: 18px;
+  --font-size-4xl: 19px;
+  --font-size-5xl: 21px;
+  --font-size-6xl: 27px;
+
+  /* ── Spacing (4px scale) ─────────────────────────────────── */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --control-padding-y: 10px;
+  --control-padding-x: 14px;
+
+  /* ── Radius ──────────────────────────────────────────────── */
+  --radius-bar: 4px;
+  --radius-tag: 6px;
+  --radius-control: 9px;
+  --radius-note: 10px;
+  --radius-panel-mobile: 12px;
+  --radius-card-mobile: 13px;
+  --radius-panel: 15px;
+  --radius-card: 16px;
+  --radius-drop: 18px;
+  --radius-dialog: 19px;
+  --radius-sheet-dialog: 20px;
+  --radius-sheet: 21px;
+  --radius-round: 50%;
+
+  /* ── Layout ──────────────────────────────────────────────── */
+  --header-height: 72px;
+  --header-height-workspace: 66px;
+  --header-height-mobile: 58px;
+
+  /*
+   * ── Advanced dialogs (legacy palette) ──────────────────────
+   * Batch edit, quality report, explore mode and the collection sidebars
+   * still use the older blue-grey neutrals. Their accent is already the
+   * green primary. Kept as-is so nothing shifts visually; switching these
+   * to the green neutrals above would finish unifying the look.
+   */
+  --legacy-bg-canvas: #eef1f3;
+  --legacy-bg-canvas-line: #e3e8eb;
+  --legacy-surface-alt: #f3f6f8;
+  --legacy-surface-sunken: #e9eef1;
+  --legacy-border: #d9e0e4;
+  --legacy-border-soft: #e7ecef;
+  --legacy-text: #13232e;
+  --legacy-text-dim: #55707c;
+  --legacy-text-faint: #93a6ad;
+  --legacy-amber: #b9781c;
+  --legacy-amber-dim: #f8ecd6;
+  --legacy-amber-line: #dba955;
+  --legacy-amber-text: #8a5a10;
+  --legacy-danger: #ac4136;
+  --legacy-danger-dim: #f6e6e2;
+  --legacy-backdrop: rgba(19, 35, 46, 0.45);
+  --legacy-shadow-drag: 0 8px 20px rgba(0, 0, 0, 0.18);
+  --legacy-shadow-modal: 0 16px 36px rgba(0, 0, 0, 0.16);
+  --legacy-heatmap-rgb: 28 93 143; /* explore-mode cross table, old blue */
+  --legacy-series-b: #7c3aed;
+  --legacy-series-b-hover: #6d28d9;
+  --legacy-series-b-bg: #f3e8ff;
+  --legacy-series-b-text: #6b21a8;
+  --legacy-series-b-border: #c084fc;
+  --legacy-type-number-bg: #e0f2fe;
+  --legacy-type-number-text: #0369a1;
+  --legacy-type-text-bg: #f3f4f6;
+  --legacy-type-text-text: #374151;
+  --legacy-type-date-bg: #fef3c7;
+  --legacy-type-date-text: #b45309;
+  --legacy-type-boolean-bg: #f3e8ff;
+  --legacy-type-boolean-text: #6b21a8;
+  --legacy-font-sans:
+    "PingFang TC", "Hiragino Sans CNS", "Noto Sans TC", "Microsoft JhengHei", -apple-system, "Segoe UI",
+    Helvetica, Arial, sans-serif;
+}
