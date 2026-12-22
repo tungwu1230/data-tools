@@ -2,7 +2,7 @@ import { lazy, Suspense, useMemo, useState, useEffect } from "react";
 import { ArrowRight, Download, Info } from "lucide-react";
 import "./styles/tokens.css";
 import "./styles/workspace.css";
-import "./styles/legacy.css";
+import "./styles/advanced.css";
 import { useSharedWorker } from "./hooks/useSharedWorker.js";
 import { useCsvFiles } from "./hooks/useCsvFiles.js";
 import { useJoinConfig } from "./hooks/useJoinConfig.js";

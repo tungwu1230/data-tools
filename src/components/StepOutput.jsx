@@ -17,6 +17,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, RotateCcw, Filter, Bookmark, Search, X } from "lucide-react";
 import { useVirtualScroll } from "../hooks/useVirtualScroll.js";
+import { Button, Checkbox, Input, Select } from "./ui/index.js";
 
 // row slot height for the virtualized table body below — keep in sync with
 // `.out-table td` padding (7px top/bottom + ~28px tallest content + border)
@@ -37,18 +38,15 @@ const SortableRow = memo(function SortableRow({ oc, isSelected, onToggleSelect, 
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.6 : 1,
-    background: isDragging ? "var(--surface-alt)" : undefined,
     zIndex: isDragging ? 2 : 1,
-    position: "relative",
-    boxShadow: isDragging ? "0 4px 12px rgba(0,0,0,0.15)" : undefined,
   };
 
   return (
     <tr ref={setNodeRef} style={style} className={isDragging ? "is-dragging" : ""}>
-      <td style={{ textAlign: "center" }}>
-        <input type="checkbox" checked={isSelected} onChange={() => onToggleSelect(oc.id)} />
+      <td className="center">
+        <Checkbox checked={isSelected} onChange={() => onToggleSelect(oc.id)} />
       </td>
-      <td style={{ textAlign: "center" }}>
+      <td className="center">
         <button
           className="drag-handle-btn"
           title="按住拖拉以調整欄位順序"
@@ -62,18 +60,13 @@ const SortableRow = memo(function SortableRow({ oc, isSelected, onToggleSelect, 
       <td className="out-src-file">{oc.fileName}</td>
       <td className="out-src-col">{oc.column}</td>
       <td>
-        <input className="out-name-input" value={oc.outputName} onChange={(e) => onRename(oc.id, e.target.value)} />
+        <Input className="out-name-input" value={oc.outputName} onChange={(e) => onRename(oc.id, e.target.value)} />
       </td>
-      <td style={{ textAlign: "center" }}>
-        <button
-          className="btn ghost xs"
-          title="還原成原始欄位名稱"
-          style={{ display: "inline-flex", alignItems: "center", gap: 3 }}
-          onClick={() => onResetName(oc.id)}
-        >
+      <td className="center">
+        <Button variant="ghost" size="sm" title="還原成原始欄位名稱" onClick={() => onResetName(oc.id)}>
           <RotateCcw size={11} />
           <span>還原</span>
-        </button>
+        </Button>
       </td>
     </tr>
   );
@@ -173,81 +166,84 @@ function StepOutput(props) {
   return (
     <div>
       <div className="out-toolbar">
-        <button className="btn xs" onClick={selectAllOut}>全選全部 ({outputCols.length})</button>
-        <button className="btn ghost xs" onClick={clearOutSel}>清除全選</button>
-        <button
-          className="btn ghost xs"
-          style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
+        <Button size="sm" onClick={selectAllOut}>全選全部 ({outputCols.length})</Button>
+        <Button variant="ghost" size="sm" onClick={clearOutSel}>清除全選</Button>
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={resetSelectedOutputNames}
           disabled={selectedOutIds.size === 0}
           title="將已勾選欄位還原為原始欄位名稱"
         >
           <RotateCcw size={12} />
           <span>還原已勾選欄位名稱</span>
-        </button>
+        </Button>
         <div className="divider" />
-        <span style={{ fontSize: 11.5, color: "var(--text-dim)" }}>前綴</span>
-        <input type="text" value={prefixVal} onChange={(e) => setPrefixVal(e.target.value)} placeholder="例如 a_" />
-        <span style={{ fontSize: 11.5, color: "var(--text-dim)" }}>後綴</span>
-        <input type="text" value={suffixVal} onChange={(e) => setSuffixVal(e.target.value)} placeholder="例如 _old" />
-        <button className="btn primary xs" onClick={applyPrefixSuffix}>套用到已勾選欄位</button>
-        <span style={{ fontSize: 11, color: "var(--text-faint)", marginLeft: "auto" }}>
+        <span className="out-toolbar-label">前綴</span>
+        <Input value={prefixVal} onChange={(e) => setPrefixVal(e.target.value)} placeholder="例如 a_" />
+        <span className="out-toolbar-label">後綴</span>
+        <Input value={suffixVal} onChange={(e) => setSuffixVal(e.target.value)} placeholder="例如 _old" />
+        <Button variant="primary" size="sm" onClick={applyPrefixSuffix}>套用到已勾選欄位</Button>
+        <span className="out-toolbar-count">
           已勾選 {selectedOutIds.size} / {outputCols.length}
         </span>
       </div>
 
       <div className="out-filter-bar">
         <div className="filter-item">
-          <Filter size={13} color="var(--accent)" />
+          <Filter size={13} className="icon-accent" />
           <label>從來源過濾：</label>
-          <select value={fileFilter} onChange={(e) => setFileFilter(e.target.value)}>
+          <Select value={fileFilter} onChange={(e) => setFileFilter(e.target.value)}>
             <option value="all">全部來源檔案 ({files?.length || 0})</option>
             {files?.map((f) => (
               <option key={f.id} value={f.id}>{f.name}</option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <div className="filter-item">
-          <Bookmark size={13} color="var(--accent)" />
+          <Bookmark size={13} className="icon-accent" />
           <label>從集合過濾：</label>
-          <select value={collectionFilter} onChange={(e) => setCollectionFilter(e.target.value)}>
+          <Select value={collectionFilter} onChange={(e) => setCollectionFilter(e.target.value)}>
             <option value="all">全部集合 ({collections?.length || 0})</option>
             {collections?.map((c) => (
               <option key={c.id} value={c.id}>{c.name} ({c.columns.length} 欄)</option>
             ))}
-          </select>
+          </Select>
         </div>
 
-        <div className="filter-item search-item" style={{ flex: 1, minWidth: 160 }}>
-          <Search size={13} color="var(--text-faint)" />
-          <input
-            type="text"
+        <div className="filter-item search-item">
+          <Search size={13} className="icon-faint" />
+          <Input
             placeholder="搜尋來源 / 原始 / 輸出欄位…"
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
-            style={{ width: "100%" }}
           />
         </div>
 
         {isFiltered && (
-          <button className="btn ghost xs" onClick={resetFilters} style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+          <Button variant="ghost" size="sm" onClick={resetFilters}>
             <X size={12} />
             <span>清除篩選</span>
-          </button>
+          </Button>
         )}
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, width: "100%", paddingTop: 8, borderTop: "1px dashed var(--border-soft)", marginTop: 2, alignItems: "center" }}>
-          <span style={{ fontSize: 11.5, color: "var(--text-dim)" }}>
+        <div className="out-filter-summary">
+          <span className="out-toolbar-label">
             顯示結果：共 {displayCols.length} 欄（已勾選 {displayedSelectedCount} 欄）
           </span>
-          <span style={{ flex: 1 }} />
-          <button className="btn xs" onClick={() => selectOutIds(displayCols.map((c) => c.id))} disabled={displayCols.length === 0}>
+          <span className="grow" />
+          <Button size="sm" onClick={() => selectOutIds(displayCols.map((c) => c.id))} disabled={displayCols.length === 0}>
             勾選顯示的欄位
-          </button>
-          <button className="btn ghost xs" onClick={() => deselectOutIds(displayCols.map((c) => c.id))} disabled={displayCols.length === 0}>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => deselectOutIds(displayCols.map((c) => c.id))}
+            disabled={displayCols.length === 0}
+          >
             取消勾選顯示的欄位
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -262,26 +258,25 @@ function StepOutput(props) {
           <table className="out-table">
             <thead>
               <tr>
-                <th style={{ width: 32, textAlign: "center" }}>
-                  <input
-                    type="checkbox"
+                <th className="center" style={{ width: 32 }}>
+                  <Checkbox
                     checked={allDisplayedSelected}
                     onChange={handleHeaderCheckboxChange}
                     disabled={displayCols.length === 0}
                   />
                 </th>
-                <th style={{ width: 50, textAlign: "center" }}>順序</th>
+                <th className="center" style={{ width: 50 }}>順序</th>
                 <th style={{ width: "24%" }}>來源檔案</th>
                 <th style={{ width: "24%" }}>原始欄位</th>
                 <th>輸出欄位名稱</th>
-                <th style={{ width: 70, textAlign: "center" }}>操作</th>
+                <th className="center" style={{ width: 70 }}>操作</th>
               </tr>
             </thead>
             <SortableContext items={displayCols.map((oc) => oc.id)} strategy={verticalListSortingStrategy}>
               <tbody>
                 {topSpacerHeight > 0 && (
                   <tr aria-hidden="true" style={{ height: topSpacerHeight }}>
-                    <td colSpan={6} style={{ padding: 0, border: "none" }} />
+                    <td colSpan={6} className="spacer-cell" />
                   </tr>
                 )}
                 {visibleCols.map((oc) => (
@@ -296,7 +291,7 @@ function StepOutput(props) {
                 ))}
                 {bottomSpacerHeight > 0 && (
                   <tr aria-hidden="true" style={{ height: bottomSpacerHeight }}>
-                    <td colSpan={6} style={{ padding: 0, border: "none" }} />
+                    <td colSpan={6} className="spacer-cell" />
                   </tr>
                 )}
               </tbody>
@@ -308,10 +303,10 @@ function StepOutput(props) {
             <table className="out-table out-drag-overlay-table">
               <tbody>
                 <tr>
-                  <td style={{ width: 32, textAlign: "center" }}>
-                    <input type="checkbox" checked={selectedOutIds.has(activeCol.id)} readOnly />
+                  <td className="center" style={{ width: 32 }}>
+                    <Checkbox checked={selectedOutIds.has(activeCol.id)} readOnly />
                   </td>
-                  <td style={{ width: 50, textAlign: "center" }}>
+                  <td className="center" style={{ width: 50 }}>
                     <GripVertical size={14} />
                   </td>
                   <td className="out-src-file" style={{ width: "24%" }}>{activeCol.fileName}</td>
@@ -326,7 +321,7 @@ function StepOutput(props) {
       </DndContext>
       {outputCols.length === 0 && <div className="empty">還沒有選取任何欄位，請在整理欄位面板勾選要輸出的欄位。</div>}
       {outputCols.length > 0 && displayCols.length === 0 && (
-        <div className="empty">沒有符合當前篩選條件的欄位。<br /><button className="btn ghost xs" onClick={resetFilters} style={{ marginTop: 8 }}>清除篩選條件</button></div>
+        <div className="empty">沒有符合當前篩選條件的欄位。<br /><Button variant="ghost" size="sm" className="empty-action" onClick={resetFilters}>清除篩選條件</Button></div>
       )}
     </div>
   );

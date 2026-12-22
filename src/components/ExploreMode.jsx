@@ -1,6 +1,7 @@
 import { Activity, GitCompare, X, Info } from "lucide-react";
 import { useExploreMode } from "../hooks/useExploreMode.js";
 import { buildAxisTicks } from "../utils/distribution.js";
+import { Button, Select } from "./ui/index.js";
 
 function fmtNum(n) {
   if (n === undefined || n === null || Number.isNaN(n)) return "-";
@@ -34,12 +35,16 @@ function DistChips({ dist }) {
 
 function TypePicker({ value, onChange }) {
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)}>
-      <option value="auto">自動判斷</option>
-      <option value="discrete">離散數值</option>
-      <option value="continuous">連續數值</option>
-      <option value="text">類別</option>
-    </select>
+    <Select
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      options={[
+        { value: "auto", label: "自動判斷" },
+        { value: "discrete", label: "離散數值" },
+        { value: "continuous", label: "連續數值" },
+        { value: "text", label: "類別" },
+      ]}
+    />
   );
 }
 
@@ -160,8 +165,8 @@ function ScatterChart({ points, correlation, labelX, labelY }) {
   return (
     <div className="scatter-wrap">
       <svg className="scatter-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
-        <line x1={PAD} y1={H - PAD} x2={W - PAD} y2={H - PAD} stroke="var(--border)" strokeWidth="1" />
-        <line x1={PAD} y1={PAD} x2={PAD} y2={H - PAD} stroke="var(--border)" strokeWidth="1" />
+        <line x1={PAD} y1={H - PAD} x2={W - PAD} y2={H - PAD} className="bar-chart-axis" />
+        <line x1={PAD} y1={PAD} x2={PAD} y2={H - PAD} className="bar-chart-axis" />
         {points.map((p, i) => (
           <circle key={i} className="scatter-point" cx={sx(p.x)} cy={sy(p.y)} r="4">
             <title>{`${labelX}: ${fmtNum(p.x)} / ${labelY}: ${fmtNum(p.y)}`}</title>
@@ -195,7 +200,7 @@ function CrossTab({ table, labelA, labelB }) {
         <tbody>
           {catsA.map((a, i) => (
             <tr key={a}>
-              <td style={{ fontWeight: 700 }}>{a || "(空)"}</td>
+              <td className="crosstab-label">{a || "(空)"}</td>
               {catsB.map((b, j) => {
                 const count = matrix[i][j];
                 const alpha = maxCell > 0 ? count / maxCell : 0;
@@ -204,8 +209,8 @@ function CrossTab({ table, labelA, labelB }) {
                     key={b}
                     title={`${a} × ${b}：${count} 筆`}
                     style={{
-                      background: `rgb(var(--legacy-heatmap-rgb) / ${alpha * 0.65})`,
-                      color: alpha > 0.55 ? "var(--color-text-inverse)" : "var(--text)",
+                      background: `rgb(var(--color-primary-rgb) / ${alpha * 0.65})`,
+                      color: alpha > 0.55 ? "var(--color-text-inverse)" : "var(--color-text)",
                     }}
                   >
                     {count}
@@ -354,8 +359,8 @@ export default function ExploreMode({ files, request, initialFileId, initialColu
     <div className="explore-container">
       <div className="explore-toolbar">
         <div className="explore-toolbar-head">
-          <Activity size={18} color="var(--accent)" />
-          <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text)" }}>探索模式：檢視欄位分佈</span>
+          <Activity size={18} className="icon-accent" />
+          <span className="toolbar-title-text">探索模式：檢視欄位分佈</span>
         </div>
         <p className="explore-toolbar-desc">
           選擇來源檔或輸出結果，也可以加入第二個欄位比較。
@@ -365,16 +370,16 @@ export default function ExploreMode({ files, request, initialFileId, initialColu
           <span className="explore-series-tag a">A</span>
           <div className="explore-picker">
             <label>檔案</label>
-            <select value={fileAId || ""} onChange={(e) => setFileAId(e.target.value)}>
+            <Select value={fileAId || ""} onChange={(e) => setFileAId(e.target.value)}>
               {files.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-            </select>
+            </Select>
           </div>
           <div className="explore-picker">
             <label>欄位</label>
-            <select value={colA || ""} onChange={(e) => setColA(e.target.value)}>
+            <Select value={colA || ""} onChange={(e) => setColA(e.target.value)}>
               <option value="">選擇欄位…</option>
               {fileA?.headers.map((h) => <option key={h} value={h}>{h}</option>)}
-            </select>
+            </Select>
           </div>
           <div className="explore-picker explore-type-picker">
             <label>視為</label>
@@ -382,39 +387,34 @@ export default function ExploreMode({ files, request, initialFileId, initialColu
           </div>
 
           {!fileBId ? (
-            <button
-              className="btn ghost xs"
-              style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
-              onClick={() => setFileBId(fileAId)}
-              disabled={!colA}
-            >
+            <Button variant="ghost" size="sm" onClick={() => setFileBId(fileAId)} disabled={!colA}>
               <GitCompare size={13} />
               <span>加入第二個欄位比較</span>
-            </button>
+            </Button>
           ) : (
             <>
               <span className="explore-series-tag b">B</span>
               <div className="explore-picker">
                 <label>檔案</label>
-                <select value={fileBId || ""} onChange={(e) => setFileBId(e.target.value)}>
+                <Select value={fileBId || ""} onChange={(e) => setFileBId(e.target.value)}>
                   {files.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-                </select>
+                </Select>
               </div>
               <div className="explore-picker">
                 <label>欄位</label>
-                <select value={colB || ""} onChange={(e) => setColB(e.target.value)}>
+                <Select value={colB || ""} onChange={(e) => setColB(e.target.value)}>
                   <option value="">選擇欄位…</option>
                   {fileB?.headers.map((h) => <option key={h} value={h}>{h}</option>)}
-                </select>
+                </Select>
               </div>
               <div className="explore-picker explore-type-picker">
                 <label>視為</label>
                 <TypePicker value={typeB} onChange={setTypeB} />
               </div>
-              <button className="btn ghost xs" onClick={clearCompare} title="取消比較" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+              <Button variant="ghost" size="sm" onClick={clearCompare} title="取消比較">
                 <X size={13} />
                 <span>取消比較</span>
-              </button>
+              </Button>
             </>
           )}
         </div>

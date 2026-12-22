@@ -1,6 +1,6 @@
 /*
  * Design tokens — the single source for colours, type, spacing, radius and
- * shadows. workspace.css (main UI) and legacy.css (advanced dialogs) only
+ * shadows. workspace.css (main UI) and advanced.css (advanced dialogs) only
  * reference these variables; do not add raw colour values elsewhere.
  */
 :root {
@@ -45,9 +45,29 @@
   --color-warning-text: #86531b;
   --color-notice-bg: #fff6e6;
   --color-notice-text: #805819;
+  --color-warning: #b9781c;
+  --color-warning-border: #dba955;
+  --color-danger: #ac4136;
+  --color-danger-bg: #f6e6e2;
   --color-quality-good: #22c55e;
   --color-quality-fair: #eab308;
   --color-quality-poor: #ef4444;
+
+  /* ── Charts & data types ───────────────────────────────── */
+  --color-primary-rgb: 8 99 79; /* --color-primary as RGB, for heat-map alpha */
+  --color-series-b: #7c3aed; /* second series in explore-mode comparisons */
+  --color-series-b-hover: #6d28d9;
+  --color-series-b-bg: #f3e8ff;
+  --color-series-b-text: #6b21a8;
+  --color-series-b-border: #c084fc;
+  --color-type-number-bg: #e0f2fe;
+  --color-type-number-text: #0369a1;
+  --color-type-text-bg: #f3f4f6;
+  --color-type-text-text: #374151;
+  --color-type-date-bg: #fef3c7;
+  --color-type-date-text: #b45309;
+  --color-type-boolean-bg: #f3e8ff;
+  --color-type-boolean-text: #6b21a8;
 
   /* ── Illustrations ───────────────────────────────────────── */
   --color-venn-stroke: #155748;
@@ -61,11 +81,12 @@
   --shadow-card: 0 2px 4px #15312404;
   --shadow-panel: 0 2px 6px #172f2b04;
   --shadow-dialog: 0 16px 80px #112b2440;
+  --shadow-drag: 0 8px 20px #112b242e;
+  --shadow-modal: 0 16px 36px #112b2429;
 
   /* ── Typography ──────────────────────────────────────────── */
   --font-sans: Inter, Arial, "PingFang TC", "Noto Sans CJK TC", sans-serif;
   --font-brand: Arial;
-  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Code", Menlo, Consolas, monospace;
   --line-height-base: 1.55;
   --font-size-2xs: 11px;
   --font-size-xs: 12px;
@@ -96,59 +117,18 @@
   --radius-note: 10px;
   --radius-panel-mobile: 12px;
   --radius-card-mobile: 13px;
+  --radius-inner: 12px; /* cards and panels inside dialogs */
   --radius-panel: 15px;
   --radius-card: 16px;
   --radius-drop: 18px;
   --radius-dialog: 19px;
   --radius-sheet-dialog: 20px;
   --radius-sheet: 21px;
+  --radius-pill: 20px;
   --radius-round: 50%;
 
   /* ── Layout ──────────────────────────────────────────────── */
   --header-height: 72px;
   --header-height-workspace: 66px;
   --header-height-mobile: 58px;
-
-  /*
-   * ── Advanced dialogs (legacy palette) ──────────────────────
-   * Batch edit, quality report, explore mode and the collection sidebars
-   * still use the older blue-grey neutrals. Their accent is already the
-   * green primary. Kept as-is so nothing shifts visually; switching these
-   * to the green neutrals above would finish unifying the look.
-   */
-  --legacy-bg-canvas: #eef1f3;
-  --legacy-bg-canvas-line: #e3e8eb;
-  --legacy-surface-alt: #f3f6f8;
-  --legacy-surface-sunken: #e9eef1;
-  --legacy-border: #d9e0e4;
-  --legacy-border-soft: #e7ecef;
-  --legacy-text: #13232e;
-  --legacy-text-dim: #55707c;
-  --legacy-text-faint: #93a6ad;
-  --legacy-amber: #b9781c;
-  --legacy-amber-dim: #f8ecd6;
-  --legacy-amber-line: #dba955;
-  --legacy-amber-text: #8a5a10;
-  --legacy-danger: #ac4136;
-  --legacy-danger-dim: #f6e6e2;
-  --legacy-backdrop: rgba(19, 35, 46, 0.45);
-  --legacy-shadow-drag: 0 8px 20px rgba(0, 0, 0, 0.18);
-  --legacy-shadow-modal: 0 16px 36px rgba(0, 0, 0, 0.16);
-  --legacy-heatmap-rgb: 28 93 143; /* explore-mode cross table, old blue */
-  --legacy-series-b: #7c3aed;
-  --legacy-series-b-hover: #6d28d9;
-  --legacy-series-b-bg: #f3e8ff;
-  --legacy-series-b-text: #6b21a8;
-  --legacy-series-b-border: #c084fc;
-  --legacy-type-number-bg: #e0f2fe;
-  --legacy-type-number-text: #0369a1;
-  --legacy-type-text-bg: #f3f4f6;
-  --legacy-type-text-text: #374151;
-  --legacy-type-date-bg: #fef3c7;
-  --legacy-type-date-text: #b45309;
-  --legacy-type-boolean-bg: #f3e8ff;
-  --legacy-type-boolean-text: #6b21a8;
-  --legacy-font-sans:
-    "PingFang TC", "Hiragino Sans CNS", "Noto Sans TC", "Microsoft JhengHei", -apple-system, "Segoe UI",
-    Helvetica, Arial, sans-serif;
 }
