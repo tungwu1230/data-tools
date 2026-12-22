@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import StepPreview from "./StepPreview.jsx";
+import { Button } from "./ui/index.js";
 import { Table2, FileText, Plus, CircleCheck, Trash2 } from "lucide-react";
 
 export default function WorkspaceSheet({
@@ -26,18 +27,18 @@ export default function WorkspaceSheet({
     <section className="sheet">
       <div className="tabs" ref={tabs}>
         {[null, ...files].map((f) => (
-          <button
+          <Button
             key={f?.id || "result"}
             onClick={() => setSource(f)}
             className={"tab " + (source === f ? "active" : "")}
           >
             {f ? <FileText /> : <Table2 />}
             <span className="clip">{f?.name || "輸出結果"}</span>
-          </button>
+          </Button>
         ))}
-        <button className="bare" aria-label="加入檔案" onClick={pick}>
+        <Button variant="bare" aria-label="加入檔案" onClick={pick}>
           <Plus />
-        </button>
+        </Button>
       </div>
       <div className="spread summary">
         <div className="grow">
@@ -55,19 +56,19 @@ export default function WorkspaceSheet({
           </small>
         </div>
         {!source && !confirmed ? (
-          <button className="text" onClick={() => choose("join")}>
+          <Button variant="text" onClick={() => choose("join")}>
             確認比對鍵 →
-          </button>
+          </Button>
         ) : (
-          <button className="text" onClick={() => choose("quality")}>
+          <Button variant="text" onClick={() => choose("quality")}>
             <CircleCheck />
             檢查品質
-          </button>
+          </Button>
         )}
         {source && (
-          <button className="bare" aria-label="移除此檔案" onClick={remove}>
+          <Button variant="bare" aria-label="移除此檔案" onClick={remove}>
             <Trash2 />
-          </button>
+          </Button>
         )}
       </div>
       {!source && merged?.warnings.length > 0 && (
@@ -91,10 +92,10 @@ export default function WorkspaceSheet({
       )}
       <div className="sheetfoot spread">
         <span>{total > rows.length ? "僅顯示前 " + rows.length + " 列" : "點選表頭查看分布"}</span>
-        <button className="text mini" onClick={pick}>
+        <Button variant="text" className="mini" onClick={pick}>
           <Plus />
           加入 CSV
-        </button>
+        </Button>
       </div>
     </section>
   );

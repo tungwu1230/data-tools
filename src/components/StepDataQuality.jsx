@@ -175,7 +175,12 @@ export default function StepDataQuality({ merged, baseFile, files = [], exportCs
                             className="mini-progress-fill"
                             style={{
                               width: `${cs.completenessPct}%`,
-                              background: cs.completenessPct >= 90 ? "#22c55e" : cs.completenessPct >= 50 ? "#eab308" : "#ef4444",
+                              background:
+                                cs.completenessPct >= 90
+                                  ? "var(--color-quality-good)"
+                                  : cs.completenessPct >= 50
+                                    ? "var(--color-quality-fair)"
+                                    : "var(--color-quality-poor)",
                             }}
                           />
                         </div>
