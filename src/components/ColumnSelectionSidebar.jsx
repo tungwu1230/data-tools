@@ -9,6 +9,7 @@ import {
   Search,
   FileSpreadsheet
 } from "lucide-react";
+import { Button, Checkbox, Input, Select } from "./ui/index.js";
 
 // slot height (item + gap) for the virtualized checkbox list below — keep in
 // sync with the `.col-item.virtual-row` CSS (32px item + 4px margin-bottom)
@@ -59,7 +60,7 @@ function ColumnSelectionSidebar(props) {
   const visibleRows = activeVis.slice(start, end);
 
   return (
-    <div className="wb-sidebar-right" style={{ width: `${width}px`, position: "sticky" }}>
+    <div className="wb-sidebar-right" style={{ width: `${width}px` }}>
       {/* Resizable handle on the left edge of right sidebar */}
       <div
         className={`resize-handle left-edge ${isResizing ? "is-resizing" : ""}`}
@@ -75,33 +76,26 @@ function ColumnSelectionSidebar(props) {
       </div>
 
       {files.length > 1 && (
-        <div style={{ marginBottom: 12 }}>
-          <label style={{ fontSize: 11, color: "var(--text-dim)", fontWeight: 700, textTransform: "uppercase", display: "block", marginBottom: 5 }}>
-            當前選取檔案
-          </label>
-          <div style={{ position: "relative" }}>
-            <select
-              value={activeFile.id}
-              onChange={(e) => setActiveFileId(e.target.value)}
-              style={{ width: "100%", paddingLeft: 28 }}
-            >
+        <div className="sidebar-field">
+          <label className="sidebar-label">當前選取檔案</label>
+          <div className="input-with-icon">
+            <Select value={activeFile.id} onChange={(e) => setActiveFileId(e.target.value)}>
               {files.map((f) => (
                 <option key={f.id} value={f.id}>
                   {f.name} (已選 {(selections[f.id] || new Set()).size}/{f.headers.length})
                 </option>
               ))}
-            </select>
-            <FileSpreadsheet size={13} style={{ position: "absolute", left: 9, top: 9, color: "var(--accent)" }} />
+            </Select>
+            <FileSpreadsheet size={13} className="input-icon icon-accent" />
           </div>
         </div>
       )}
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 14 }}>
-        <div style={{ position: "relative" }}>
-          <Search size={13} style={{ position: "absolute", left: 9, top: 9, color: "var(--text-faint)" }} />
-          <input
+      <div className="sidebar-controls">
+        <div className="input-with-icon">
+          <Search size={13} className="input-icon icon-faint" />
+          <Input
             className="search-input"
-            style={{ paddingLeft: 28, width: "100%" }}
             placeholder="搜尋欄位，或 $集合名稱$"
             value={fm.text || ""}
             onChange={(e) => updateFilter(activeFile.id, e.target.value)}
@@ -115,45 +109,28 @@ function ColumnSelectionSidebar(props) {
           </div>
         )}
 
-        <div style={{ display: "flex", gap: 6 }}>
-          <button
-            className="btn xs ghost"
-            style={{ flex: 1, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 4 }}
-            onClick={() => selectAllVisible(activeFile)}
-          >
+        <div className="button-row">
+          <Button variant="ghost" size="sm" className="grow" onClick={() => selectAllVisible(activeFile)}>
             <CheckSquare size={11} />
             <span>全選目前</span>
-          </button>
-          <button
-            className="btn xs ghost"
-            style={{ flex: 1, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 4 }}
-            onClick={() => clearVisible(activeFile)}
-          >
+          </Button>
+          <Button variant="ghost" size="sm" className="grow" onClick={() => clearVisible(activeFile)}>
             <Square size={11} />
             <span>取消顯示</span>
-          </button>
+          </Button>
         </div>
 
-        <button
-          className="btn primary xs"
-          style={{ width: "100%", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5 }}
-          onClick={() => openCreateFromFile(activeFile, activeSel)}
-        >
+        <Button variant="primary" size="sm" full onClick={() => openCreateFromFile(activeFile, activeSel)}>
           <BookmarkPlus size={12} />
           <span>將勾選欄位存成集合</span>
-        </button>
+        </Button>
       </div>
 
-      <div className="sidebar-head" style={{ marginBottom: 8, marginTop: 4 }}>
-        <h4 style={{ fontSize: 10.5 }}>欄位清單 ({activeVis.length})</h4>
+      <div className="sidebar-head list-head">
+        <h4>欄位清單 ({activeVis.length})</h4>
       </div>
 
-      <div
-        ref={colListRef}
-        onScroll={onColListScroll}
-        className="col-list-viewport"
-        style={{ maxHeight: "calc(100vh - 320px)", flex: 1 }}
-      >
+      <div ref={colListRef} onScroll={onColListScroll} className="col-list-viewport">
         {activeVis.length === 0 && <div className="empty-mini">沒有符合條件的欄位。</div>}
         {activeVis.length > 0 && (
           <div style={{ position: "relative", height: totalSize }}>
@@ -161,20 +138,12 @@ function ColumnSelectionSidebar(props) {
               {visibleRows.map((h) => {
                 const isChecked = activeSel.has(h);
                 return (
-                  <label className={`col-item virtual-row ${isChecked ? "checked" : ""}`} key={h} style={{ justifyContent: "space-between" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, overflow: "hidden" }}>
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={() => toggleColumn(activeFile.id, h)}
-                      />
-                      <span style={{ textOverflow: "ellipsis", overflow: "hidden", whiteSpace: "nowrap" }}>
-                        {highlightMatch(h, fm)}
-                      </span>
+                  <label className={`col-item virtual-row ${isChecked ? "checked" : ""}`} key={h}>
+                    <div className="col-item-main">
+                      <Checkbox checked={isChecked} onChange={() => toggleColumn(activeFile.id, h)} />
+                      <span className="clip">{highlightMatch(h, fm)}</span>
                     </div>
-                    <span className="col-item-badge">
-                      {isChecked ? "已選" : "未選"}
-                    </span>
+                    <span className="col-item-badge">{isChecked ? "已選" : "未選"}</span>
                   </label>
                 );
               })}

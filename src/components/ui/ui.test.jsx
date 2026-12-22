@@ -22,6 +22,26 @@ describe("Button", () => {
   });
 });
 
+describe("Button variants", () => {
+  it("adds ghost, danger and the small size", () => {
+    expect(
+      html(
+        <Button variant="ghost" size="sm">
+          x
+        </Button>,
+      ),
+    ).toBe('<button type="button" class="ghost size-sm">x</button>');
+    expect(html(<Button variant="danger">x</Button>)).toBe('<button type="button" class="danger">x</button>');
+    expect(
+      html(
+        <Button size="sm" className="grow">
+          x
+        </Button>,
+      ),
+    ).toBe('<button type="button" class="size-sm grow">x</button>');
+  });
+});
+
 describe("Input / Checkbox", () => {
   it("defaults to a text field", () => {
     expect(html(<Input value="a" readOnly />)).toBe('<input type="text" readonly="" value="a"/>');

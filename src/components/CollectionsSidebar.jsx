@@ -2,6 +2,7 @@ import { useState } from "react";
 import ConfirmModal from "./ConfirmModal.jsx";
 import { useResizableSidebar } from "../hooks/useResizableSidebar.js";
 import { Plus, Edit2, Trash2 } from "lucide-react";
+import { Button, Checkbox, Input, Select } from "./ui/index.js";
 
 export default function CollectionsSidebar(props) {
   const {
@@ -40,7 +41,7 @@ export default function CollectionsSidebar(props) {
     : [];
 
   return (
-    <div className="wb-sidebar" style={{ width: `${width}px`, position: "sticky" }}>
+    <div className="wb-sidebar" style={{ width: `${width}px` }}>
       <div
         className={`resize-handle right-edge ${isResizing ? "is-resizing" : ""}`}
         onMouseDown={startResizing}
@@ -59,14 +60,10 @@ export default function CollectionsSidebar(props) {
       <div className="sidebar-head">
         <h4>欄位集合</h4>
         {sidebarMode === "list" && (
-          <button
-            className="btn primary xs"
-            style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
-            onClick={() => openCreateBlank("manual")}
-          >
+          <Button variant="primary" size="sm" onClick={() => openCreateBlank("manual")}>
             <Plus size={13} />
             <span>新增集合</span>
-          </button>
+          </Button>
         )}
       </div>
 
@@ -82,23 +79,15 @@ export default function CollectionsSidebar(props) {
                 <span className="collection-count">{c.columns.length} 欄</span>
               </div>
               <div className="collection-row-cols">{c.columns.slice(0, 8).join(", ")}{c.columns.length > 8 ? "…" : ""}</div>
-              <div style={{ display: "flex", gap: 6 }}>
-                <button
-                  className="btn ghost xs"
-                  style={{ display: "inline-flex", alignItems: "center", gap: 3 }}
-                  onClick={() => openEditCollection(c)}
-                >
+              <div className="collection-row-actions">
+                <Button variant="ghost" size="sm" onClick={() => openEditCollection(c)}>
                   <Edit2 size={11} />
                   <span>編輯</span>
-                </button>
-                <button
-                  className="btn ghost xs"
-                  style={{ display: "inline-flex", alignItems: "center", gap: 3 }}
-                  onClick={() => setCollectionToDelete(c)}
-                >
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => setCollectionToDelete(c)}>
                   <Trash2 size={11} />
                   <span>刪除</span>
-                </button>
+                </Button>
               </div>
             </div>
           ))}
@@ -109,16 +98,16 @@ export default function CollectionsSidebar(props) {
         <div className="collection-create">
           <div className="edit-form-title">{editingId ? "編輯集合" : "新增集合"}</div>
           <div className="mode-toggle">
-            <button className={createMode === "manual" ? "active" : ""} onClick={() => setCreateMode("manual")}>手動輸入</button>
-            <button
+            <Button className={createMode === "manual" ? "active" : ""} onClick={() => setCreateMode("manual")}>手動輸入</Button>
+            <Button
               className={createMode === "fromData" ? "active" : ""}
               onClick={() => { setCreateMode("fromData"); if (!fromDataFileId && files.length > 0) setFromDataFileId(files[0].id); }}
             >
               從資料勾選
-            </button>
+            </Button>
           </div>
 
-          <input type="text" placeholder="集合名稱" value={createName} onChange={(e) => setCreateName(e.target.value)} />
+          <Input placeholder="集合名稱" value={createName} onChange={(e) => setCreateName(e.target.value)} />
 
           {createMode === "manual" ? (
             <>
@@ -134,15 +123,15 @@ export default function CollectionsSidebar(props) {
               <div className="empty-mini">請先上傳至少一份 CSV 才能從資料勾選。</div>
             ) : (
               <>
-                <select value={fromDataFileId || ""} onChange={(e) => setFromDataFileId(e.target.value)}>
+                <Select value={fromDataFileId || ""} onChange={(e) => setFromDataFileId(e.target.value)}>
                   {files.map((f) => <option key={f.id} value={f.name}>{f.name}</option>)}
-                </select>
-                <input type="text" placeholder="搜尋欄位開頭…" value={fromDataFilterText} onChange={(e) => setFromDataFilterText(e.target.value)} />
+                </Select>
+                <Input placeholder="搜尋欄位開頭…" value={fromDataFilterText} onChange={(e) => setFromDataFilterText(e.target.value)} />
                 <div className="col-list small">
                   {fromDataVisible.length === 0 && <div className="no-match">沒有符合的欄位。</div>}
                   {fromDataVisible.map((h) => (
                     <label className={`col-item ${fromDataChecked.has(h) ? "checked" : ""}`} key={h}>
-                      <input type="checkbox" checked={fromDataChecked.has(h)} onChange={() => toggleFromDataChecked(h)} />
+                      <Checkbox checked={fromDataChecked.has(h)} onChange={() => toggleFromDataChecked(h)} />
                       {h}
                     </label>
                   ))}
@@ -153,9 +142,10 @@ export default function CollectionsSidebar(props) {
 
           <div className="create-actions">
             {editingId && (
-              <button
-                className="btn ghost xs edit-delete"
-                style={{ display: "inline-flex", alignItems: "center", gap: 3 }}
+              <Button
+                variant="danger"
+                size="sm"
+                className="edit-delete"
                 onClick={() => {
                   const target = collections.find((x) => x.id === editingId) || { id: editingId, name: createName || "此集合" };
                   setCollectionToDelete(target);
@@ -163,10 +153,10 @@ export default function CollectionsSidebar(props) {
               >
                 <Trash2 size={11} />
                 <span>刪除這個集合</span>
-              </button>
+              </Button>
             )}
-            <button className="btn ghost xs" onClick={cancelCreate}>取消</button>
-            <button className="btn primary xs" onClick={saveCollection}>{editingId ? "儲存變更" : "儲存集合"}</button>
+            <Button variant="ghost" size="sm" onClick={cancelCreate}>取消</Button>
+            <Button variant="primary" size="sm" onClick={saveCollection}>{editingId ? "儲存變更" : "儲存集合"}</Button>
           </div>
         </div>
       )}

@@ -45,7 +45,8 @@ button:disabled {
 }
 button:focus-visible,
 select:focus-visible,
-input:focus-visible {
+input:focus-visible,
+textarea:focus-visible {
   outline: 3px solid var(--color-focus-ring);
 }
 svg.lucide {
@@ -74,6 +75,27 @@ svg.lucide {
 .text {
   color: var(--color-primary);
   padding: 7px;
+}
+.ghost {
+  border-color: transparent;
+  background: none;
+  color: var(--color-text-muted);
+}
+.ghost:hover {
+  border-color: transparent;
+  color: var(--color-text);
+}
+.danger {
+  color: var(--color-danger);
+}
+.danger:hover {
+  border-color: var(--color-danger);
+  background: var(--color-danger-bg);
+}
+.size-sm {
+  padding: 5px 10px;
+  font-size: var(--font-size-xs);
+  gap: var(--space-1);
 }
 .row,
 .spread,

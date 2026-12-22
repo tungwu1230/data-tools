@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { Download, BarChart2, CheckCircle2, FileText, Search, Activity, Copy, Check } from "lucide-react";
+import { Button, Input } from "./ui/index.js";
 
 export default function StepDataQuality({ merged, baseFile, files = [], exportCsv, copyTsv, exporting, qualityData, qualityPending }) {
   const [searchFilter, setSearchFilter] = useState("");
@@ -33,34 +34,29 @@ export default function StepDataQuality({ merged, baseFile, files = [], exportCs
   return (
     <div className="quality-tab-content">
       {/* Top Header / Actions Bar */}
-      <div className="preview-toolbar" style={{ marginBottom: 16 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <BarChart2 size={18} color="var(--accent)" />
-          <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text)" }}>📊 資料品質與統計報告</span>
+      <div className="preview-toolbar quality-toolbar">
+        <div className="toolbar-title">
+          <BarChart2 size={18} className="icon-accent" />
+          <span className="toolbar-title-text">📊 資料品質與統計報告</span>
           <span className={`completeness-badge ${qualityData.overallCompleteness >= 90 ? "good" : "warn"}`}>
             {qualityData.overallCompleteness}% 完整度
           </span>
         </div>
 
         <div className="preview-action-buttons">
-          <button
-            className="btn ghost xs"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={copyToClipboard}
             title="複製全部資料為 TSV 格式（可直接貼至 Excel / Google Sheets）"
-            style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
           >
-            {copied ? <Check size={14} color="var(--accent)" /> : <Copy size={14} />}
+            {copied ? <Check size={14} className="icon-accent" /> : <Copy size={14} />}
             <span>{copied ? "已複製至剪貼簿！" : "複製資料 (TSV)"}</span>
-          </button>
-          <button
-            className="btn primary xs"
-            style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
-            onClick={exportCsv}
-            disabled={exporting || merged.total === 0}
-          >
+          </Button>
+          <Button variant="primary" size="sm" onClick={exportCsv} disabled={exporting || merged.total === 0}>
             <Download size={14} />
             <span>{exporting ? "匯出中…" : "匯出 CSV"}</span>
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -74,11 +70,8 @@ export default function StepDataQuality({ merged, baseFile, files = [], exportCs
           <div className="quality-card-val">{qualityData.overallCompleteness}%</div>
           <div className="progress-bar-bg">
             <div
-              className="progress-bar-fill"
-              style={{
-                width: `${qualityData.overallCompleteness}%`,
-                background: qualityData.overallCompleteness >= 90 ? "var(--accent)" : "var(--amber)",
-              }}
+              className={`progress-bar-fill ${qualityData.overallCompleteness >= 90 ? "good" : "warn"}`}
+              style={{ width: `${qualityData.overallCompleteness}%` }}
             />
           </div>
           <div className="quality-card-sub">
@@ -115,14 +108,13 @@ export default function StepDataQuality({ merged, baseFile, files = [], exportCs
       <div className="column-analysis-panel">
         <div className="panel-header-row">
           <div className="panel-title">
-            <BarChart2 size={16} color="var(--accent)" />
+            <BarChart2 size={16} className="icon-accent" />
             <span>各欄位品質與統計明細 ({qualityData.colStats.length} 欄)</span>
           </div>
 
           <div className="panel-search-wrap">
             <Search size={14} className="search-icon" />
-            <input
-              type="text"
+            <Input
               className="panel-search-input"
               placeholder="搜尋欄位或來源檔名…"
               value={searchFilter}
@@ -172,16 +164,10 @@ export default function StepDataQuality({ merged, baseFile, files = [], exportCs
                       <div className="completeness-cell">
                         <div className="mini-progress-bg">
                           <div
-                            className="mini-progress-fill"
-                            style={{
-                              width: `${cs.completenessPct}%`,
-                              background:
-                                cs.completenessPct >= 90
-                                  ? "var(--color-quality-good)"
-                                  : cs.completenessPct >= 50
-                                    ? "var(--color-quality-fair)"
-                                    : "var(--color-quality-poor)",
-                            }}
+                            className={`mini-progress-fill ${
+                              cs.completenessPct >= 90 ? "good" : cs.completenessPct >= 50 ? "fair" : "poor"
+                            }`}
+                            style={{ width: `${cs.completenessPct}%` }}
                           />
                         </div>
                         <span className="pct-text">{cs.completenessPct}%</span>
