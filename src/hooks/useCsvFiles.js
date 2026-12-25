@@ -5,8 +5,8 @@ import { nextId } from "../utils/ids.js";
 //
 // Parsing happens in the data worker (via `request` from useSharedWorker),
 // which also keeps each file's full rows. The main thread's file entries are
-// light: { id, name, headers, rowCount, previewRows } — previewRows is the
-// first few rows for the source sheet. Anything that needs every row
+// light: { id, name, headers, rowCount, previewRows, encoding, garbled } —
+// previewRows is the first few rows for the source sheet. Anything that needs every row
 // (merge, Explore Mode) asks the worker by file id.
 export function useCsvFiles(request) {
   const [files, setFiles] = useState([]);
@@ -28,10 +28,10 @@ export function useCsvFiles(request) {
         const id = nextId();
         currentId = id;
         setUploadStatus({ name: f.name, index: i, count: list.length, progress: 0 });
-        const { headers, rowCount, previewRows } = await request("parse", { fileId: id, file: f }, {
+        const { headers, rowCount, previewRows, encoding, garbled } = await request("parse", { fileId: id, file: f }, {
           onProgress: (progress) => setUploadStatus({ name: f.name, index: i, count: list.length, progress }),
         });
-        parsed.push({ id, name: f.name, headers, rowCount, previewRows });
+        parsed.push({ id, name: f.name, headers, rowCount, previewRows, encoding, garbled });
       }
       setFiles((prev) => [...prev, ...parsed]);
       setBaseFileId((prev) => prev ?? parsed[0].id);

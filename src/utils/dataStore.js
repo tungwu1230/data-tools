@@ -2,6 +2,7 @@ import { analysisHeaders } from "./workspace.js";
 import { Dataset } from "./dataset.js";
 import Papa from "papaparse";
 import { computeMerge } from "./csv.js";
+import { suggestKeys } from "./joinKeys.js";
 import { analyzeDataQuality } from "./quality.js";
 import { computeExploreAnalysis } from "./exploreAnalysis.js";
 
@@ -54,6 +55,10 @@ export function createDataStore() {
 
     hasFile(id) {
       return files.has(id);
+    },
+
+    suggestKeys(baseFileId, otherId) {
+      return suggestKeys(files.get(baseFileId), files.get(otherId));
     },
 
     merge({ baseFileId, otherIds, outputCols, joinConfig, joinType }) {

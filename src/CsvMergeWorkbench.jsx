@@ -14,7 +14,15 @@ import { useColumnSelection } from "./hooks/useColumnSelection.js";
 import { useOutputColumns } from "./hooks/useOutputColumns.js";
 import { analysisHeaders } from "./utils/workspace.js";
 import { tasks, Brand, WorkspaceHome, Toolbar } from "./components/WorkspaceHome.jsx";
-import { Panel, Modal, ColumnsPanel, JoinPanel, QualityPanel } from "./components/WorkspacePanels.jsx";
+import {
+  Panel,
+  Modal,
+  ColumnsPanel,
+  JoinPanel,
+  MatchNote,
+  QualityPanel,
+  matchState,
+} from "./components/WorkspacePanels.jsx";
 import WorkspaceSheet from "./components/WorkspaceSheet.jsx";
 import { Button } from "./components/ui/index.js";
 import CollectionsSidebar from "./components/CollectionsSidebar.jsx";
@@ -32,6 +40,9 @@ const modalTitles = {
   sets: "管理欄位集合",
   remove: "移除來源檔案",
   download: "確認下載範圍",
+  blocked: "還不能下載",
+  confirm: "下載前確認配對結果",
+  nomatch: "沒有配對到資料",
 };
 
 export default function CsvMergeWorkbench({ storage }) {
@@ -53,7 +64,7 @@ export default function CsvMergeWorkbench({ storage }) {
   const request = useSharedWorker();
   const csv = useCsvFiles(request);
   const { files, baseFile, others, fileInputRef, uploadStatus, loadingFiles } = csv;
-  const join = useJoinConfig(baseFile, others);
+  const join = useJoinConfig(request, baseFile, others);
   const sets = useCollections(storage);
   const sidebar = useCollectionSidebar({ files, ...sets });
   const selection = useColumnSelection(files, sets.collections);
@@ -93,13 +104,15 @@ export default function CsvMergeWorkbench({ storage }) {
   const target = source || analysis[files.length] || files[0];
   const status = !hasColumns
     ? "請到「整理欄位」選取至少一欄。"
-    : !join.ready
-      ? "請到「合併 CSV」指定比對欄位。"
-      : mergePending
-        ? "正在更新預覽…"
-        : mergeError
-          ? "合併失敗，請檢查比對設定。"
-          : null;
+    : join.suggesting
+      ? "正在尋找比對欄位…"
+      : !join.ready
+        ? "請到「合併 CSV」指定比對欄位。"
+        : mergePending
+          ? "正在更新預覽…"
+          : mergeError
+            ? "合併失敗，請檢查比對設定。"
+            : null;
   const close = () => setDialog(null);
   const pick = () => {
     if (!loadingFiles) fileInputRef.current.click();
@@ -130,8 +143,8 @@ export default function CsvMergeWorkbench({ storage }) {
     else choose("join");
   }
   function download() {
-    if (!hasColumns) return choose("columns");
-    if (!join.confirmed || !join.ready) return choose("join");
+    if (!hasColumns || !join.ready) return setDialog("blocked");
+    if (!join.confirmed) return setDialog("confirm");
     if (source) return setDialog("download");
     exportCsv();
   }
@@ -148,6 +161,15 @@ export default function CsvMergeWorkbench({ storage }) {
   const inspect = (i) => choose("explore", i);
   const toolbar = <Toolbar active={panel} choose={choose} />;
   const done = () => setPanel(null);
+  // secondary files with no matching row at all: their columns would be blank
+  const unmatched = others.filter(
+    (f) => matchState(merged?.matchCounts[f.id], baseFile?.rowCount) === "none",
+  );
+  function approve() {
+    join.confirm();
+    close();
+    done();
+  }
   const joinAction =
     files.length === 1 ? (
       <Button variant="primary" full onClick={pick}>
@@ -162,10 +184,7 @@ export default function CsvMergeWorkbench({ storage }) {
         variant="primary"
         full
         disabled={!merged}
-        onClick={() => {
-          join.confirm();
-          done();
-        }}
+        onClick={() => (unmatched.length && !join.confirmed ? setDialog("nomatch") : approve())}
       >
         {join.confirmed ? "查看合併結果" : "確認比對設定"}
         <ArrowRight />
@@ -213,7 +232,7 @@ export default function CsvMergeWorkbench({ storage }) {
               </Button>
               <Button
                 variant="primary"
-                disabled={exporting || mergePending || merged?.total === 0 || !!mergeError}
+                disabled={exporting || join.suggesting || mergePending || merged?.total === 0 || !!mergeError}
                 onClick={download}
               >
                 <Download />
@@ -277,7 +296,10 @@ export default function CsvMergeWorkbench({ storage }) {
           <Suspense fallback="載入中…">
             {dialog === "help" && (
               <div className="stack">
-                <p>選擇工具並匯入 UTF-8 CSV。兩份以上的檔案會優先推薦第一個同名欄位，下載前請確認比對鍵。</p>
+                <p>
+                  選擇工具並匯入 CSV，支援 UTF-8 與 Big5
+                  編碼。兩份以上的檔案會依欄位名稱與內容推薦比對欄位，下載前請確認配對結果。
+                </p>
                 <p>點擊表頭可探索分布。下載與複製使用完整輸出結果，畫面只預覽前 100 列。</p>
                 <p>檔案只在瀏覽器內處理，重新整理會清除檔案，已儲存的欄位集合會保留。</p>
               </div>
@@ -306,6 +328,74 @@ export default function CsvMergeWorkbench({ storage }) {
                   下載輸出結果
                 </Button>
               </>
+            )}
+            {dialog === "blocked" && (
+              <div className="stack">
+                <p>
+                  {hasColumns
+                    ? "還沒選好比對欄位，無法合併這些檔案。"
+                    : "還沒選取任何輸出欄位，下載的檔案會是空的。"}
+                </p>
+                <Button
+                  variant="primary"
+                  full
+                  onClick={() => {
+                    close();
+                    choose(hasColumns ? "join" : "columns");
+                  }}
+                >
+                  {hasColumns ? "選擇比對欄位" : "選取輸出欄位"}
+                </Button>
+              </div>
+            )}
+            {dialog === "confirm" && (
+              <div className="stack">
+                {others.map((f) => (
+                  <MatchNote
+                    key={f.id}
+                    name={f.name}
+                    count={merged?.matchCounts[f.id]}
+                    rowCount={baseFile.rowCount}
+                  />
+                ))}
+                <p>
+                  將下載 {merged?.total} 列、{merged?.columns.length} 欄。
+                </p>
+                <Button
+                  variant="primary"
+                  full
+                  disabled={!merged}
+                  onClick={() => {
+                    approve();
+                    exportCsv();
+                  }}
+                >
+                  {unmatched.length ? "仍要下載" : "確認並下載"}
+                </Button>
+                <Button
+                  full
+                  onClick={() => {
+                    close();
+                    choose("join");
+                  }}
+                >
+                  修改比對設定
+                </Button>
+              </div>
+            )}
+            {dialog === "nomatch" && (
+              <div className="stack">
+                <p className="break">
+                  主檔沒有任何一列對應到「{unmatched.map((f) => f.name).join("」、「")}
+                  」，繼續的話，合併結果不會帶入相符的資料。
+                </p>
+                <Button variant="primary" full onClick={close}>
+                  返回修改
+                </Button>
+                <Button full onClick={approve}>
+                  仍要使用這個設定
+                </Button>
+              </div>
             )}
             {dialog === "batch" && (
               <div className="wb advanced">

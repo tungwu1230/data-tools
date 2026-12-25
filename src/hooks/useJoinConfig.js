@@ -1,17 +1,47 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { recommendKeys } from "../utils/workspace.js";
 
-export function useJoinConfig(base, others) {
+const UNSET = { baseKey: "", theirKey: "" };
+
+// Join keys per secondary file: the user's own choice, else the data worker's
+// suggestion (utils/joinKeys.js), else unset until that suggestion arrives.
+export function useJoinConfig(request, base, others) {
   const [joinType, setJoinType] = useState("left");
+  const [suggestions, setSuggestions] = useState({});
   const [overrides, setOverrides] = useState({});
   const [approved, setApproved] = useState(null);
+
+  useEffect(() => {
+    if (!base) return;
+    let current = true;
+    for (const f of others) {
+      if (suggestions[base.id]?.[f.id]) continue;
+      request("suggestKeys", { baseFileId: base.id, otherId: f.id })
+        .catch((err) => {
+          console.error(err);
+          return recommendKeys(base, f); // names only
+        })
+        .then((keys) => {
+          if (!current) return;
+          setSuggestions((prev) => ({ ...prev, [base.id]: { ...prev[base.id], [f.id]: keys } }));
+        });
+    }
+    return () => {
+      current = false;
+    };
+  }, [request, base, others]); // eslint-disable-line
+
   const joinConfig = useMemo(
     () =>
       Object.fromEntries(
-        base ? others.map((f) => [f.id, overrides[base.id]?.[f.id] ?? recommendKeys(base, f)]) : [],
+        base
+          ? others.map((f) => [f.id, overrides[base.id]?.[f.id] ?? suggestions[base.id]?.[f.id] ?? UNSET])
+          : [],
       ),
-    [base, others, overrides],
+    [base, others, overrides, suggestions],
   );
+  const suggesting =
+    !!base && others.some((f) => !overrides[base.id]?.[f.id] && !suggestions[base.id]?.[f.id]);
   const ready = !!base && others.every((f) => joinConfig[f.id].baseKey && joinConfig[f.id].theirKey);
   const signature = JSON.stringify([base?.id, joinConfig, joinType]);
   function changeKey(id, key, value) {
@@ -26,6 +56,7 @@ export function useJoinConfig(base, others) {
     joinConfig,
     changeKey,
     ready,
+    suggesting,
     confirmed: others.length === 0 || approved === signature,
     confirm: () => setApproved(signature),
   };

@@ -8,16 +8,18 @@
 // { id, error }. Long jobs may also post { id, progress } (0..1) first.
 import { createDataStore } from "../utils/dataStore.js";
 import { parseCsvText } from "../utils/csv.js";
+import { decodeCsvBytes } from "../utils/encoding.js";
 
 const store = createDataStore();
 
 const handlers = {
   async parse({ fileId, file }, report) {
-    const text = await file.text();
+    const { text, encoding, garbled } = decodeCsvBytes(await file.arrayBuffer());
     const { headers, rows } = parseCsvText(text, report);
-    return store.addFile(fileId, file.name, headers, rows);
+    return { ...store.addFile(fileId, file.name, headers, rows), encoding, garbled };
   },
   removeFile: ({ fileId }) => store.removeFile(fileId),
+  suggestKeys: ({ baseFileId, otherId }) => store.suggestKeys(baseFileId, otherId),
   merge: (payload) => store.merge(payload),
   quality: ({ mergeId, fileId }) => store.quality(mergeId, fileId),
   // A Blob crosses to the main thread without copying its contents.
