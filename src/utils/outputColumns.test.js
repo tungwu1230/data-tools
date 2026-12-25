@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildOutputCols, arrayMove } from "./outputColumns.js";
+import { buildOutputCols, linkedColumns, arrayMove } from "./outputColumns.js";
 
 const f = (id, name, headers) => ({ id, name, headers });
 const sel = (cols) => new Set(cols);
@@ -97,5 +97,62 @@ describe("arrayMove", () => {
     expect(arrayMove(a, 0, 2)).toEqual(["b", "c", "a", "d"]);
     expect(arrayMove(a, 3, 1)).toEqual(["a", "d", "b", "c"]);
     expect(a).toEqual(["a", "b", "c", "d"]);
+  });
+});
+
+describe("buildOutputCols — join keys as one column (keyPairs)", () => {
+  const three = [
+    f("a", "a.csv", ["name", "id"]),
+    f("b", "b.csv", ["code", "city"]),
+    f("c", "c.csv", ["id", "level"]),
+  ];
+  const all = { a: sel(["name", "id"]), b: sel(["code", "city"]), c: sel(["id", "level"]) };
+  const pair = (fileId, column, baseColumn = "id") => ({ fileId, column, baseFileId: "a", baseColumn });
+
+  it("folds every other file's key into the base key, whatever it is called", () => {
+    const out = buildOutputCols(three, all, [], {}, [pair("b", "code"), pair("c", "id")]);
+    expect(out.map((o) => o.id)).toEqual(["a::name", "a::id", "b::city", "c::level"]);
+    expect(out[1].foldedKeys).toEqual([
+      { fileId: "b", fileName: "b.csv", column: "code" },
+      { fileId: "c", fileName: "c.csv", column: "id" },
+    ]);
+    expect(out[0]).not.toHaveProperty("foldedKeys");
+  });
+
+  it("keeps separate combined columns when files match on different base columns", () => {
+    const out = buildOutputCols(three, all, [], {}, [pair("b", "code", "name"), pair("c", "id")]);
+    expect(out.map((o) => o.id)).toEqual(["a::name", "a::id", "b::city", "c::level"]);
+    expect(out.map((o) => o.foldedKeys?.[0].fileId)).toEqual(["b", "c", undefined, undefined]);
+  });
+
+  it("stays in the output while any of its keys is selected, and leaves when none is", () => {
+    const pairs = [pair("b", "code")];
+    const onlyOther = buildOutputCols(three, { a: sel([]), b: sel(["code"]) }, [], {}, pairs);
+    expect(onlyOther.map((o) => o.id)).toEqual(["a::id"]);
+    expect(buildOutputCols(three, { a: sel(["name"]), b: sel(["city"]) }, [], {}, pairs).map((o) => o.id)).toEqual([
+      "a::name",
+      "b::city",
+    ]);
+  });
+
+  it("keeps renames and order, ignoring a folded key's own until the keys are split again", () => {
+    const order = ["b::code", "a::id", "a::name"];
+    const names = { "a::id": "ID", "b::code": "B code" };
+    const joined = buildOutputCols(three, { a: all.a, b: all.b }, order, names, [pair("b", "code")]);
+    expect(joined.map((o) => o.outputName)).toEqual(["ID", "name", "city"]);
+    const split = buildOutputCols(three, { a: all.a, b: all.b }, order, names);
+    expect(split.map((o) => o.outputName)).toEqual(["B code", "ID", "name", "city"]);
+  });
+
+  it("linkedColumns returns every key of a combined column, or the column itself", () => {
+    const pairs = [pair("b", "code"), pair("c", "id")];
+    const group = [
+      { fileId: "a", column: "id" },
+      { fileId: "b", column: "code" },
+      { fileId: "c", column: "id" },
+    ];
+    expect(linkedColumns(pairs, "a", "id")).toEqual(group);
+    expect(linkedColumns(pairs, "c", "id")).toEqual(group);
+    expect(linkedColumns(pairs, "c", "level")).toEqual([{ fileId: "c", column: "level" }]);
   });
 });

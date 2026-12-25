@@ -22,7 +22,8 @@ function ColumnSelectionSidebar(props) {
     activeFileId,
     setActiveFileId,
     selections,
-    toggleColumn,
+    setColumns,
+    linkedColumns,
     visibleHeaders,
     filterMode,
     updateFilter,
@@ -137,13 +138,14 @@ function ColumnSelectionSidebar(props) {
             <div style={{ position: "absolute", top: offset, left: 0, right: 0 }}>
               {visibleRows.map((h) => {
                 const isChecked = activeSel.has(h);
+                const linked = linkedColumns(activeFile.id, h);
                 return (
                   <label className={`col-item virtual-row ${isChecked ? "checked" : ""}`} key={h}>
                     <div className="col-item-main">
-                      <Checkbox checked={isChecked} onChange={() => toggleColumn(activeFile.id, h)} />
+                      <Checkbox checked={isChecked} onChange={() => setColumns(linked, !isChecked)} />
                       <span className="clip">{highlightMatch(h, fm)}</span>
                     </div>
-                    <span className="col-item-badge">{isChecked ? "已選" : "未選"}</span>
+                    <span className="col-item-badge">{linked.length > 1 && "比對鍵 · "}{isChecked ? "已選" : "未選"}</span>
                   </label>
                 );
               })}

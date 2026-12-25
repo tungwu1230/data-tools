@@ -68,7 +68,7 @@ export default function CsvMergeWorkbench({ storage }) {
   const sets = useCollections(storage);
   const sidebar = useCollectionSidebar({ files, ...sets });
   const selection = useColumnSelection(files, sets.collections);
-  const output = useOutputColumns(files, selection.selections);
+  const output = useOutputColumns(files, selection.selections, join.keyPairs);
   const hasColumns = output.outputCols.length > 0;
   const merge = useMerge(
     request,
@@ -422,6 +422,7 @@ export default function CsvMergeWorkbench({ storage }) {
                     activeFileId={selectionId}
                     setActiveFileId={setSelectionId}
                     {...selection}
+                    linkedColumns={output.linkedColumns}
                     collections={sets.collections}
                     openCreateFromFile={(...args) => {
                       sidebar.openCreateFromFile(...args);

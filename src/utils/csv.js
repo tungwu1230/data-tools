@@ -87,11 +87,18 @@ export function computeMerge(baseFile, others, outputCols, joinConfig, joinType 
   const resultRows = [];
 
   // Where each output column reads from: [fileId, index in that file's rows].
-  // Resolved once instead of a property lookup per cell.
+  // Resolved once instead of a property lookup per cell. A combined key column
+  // (foldedKeys, see outputColumns.js) also lists where each other file keeps
+  // its key, for the outer-join rows that have no base row to read from.
   const fileById = new Map([[baseFile.id, baseFile], ...activeOthers.map((f) => [f.id, f])]);
   const sources = outputCols.map((oc) => {
     const f = fileById.get(oc.fileId);
-    return { fileId: oc.fileId, idx: f ? colIndex(f, oc.column) : -1 };
+    const foldedIdx = new Map();
+    for (const k of oc.foldedKeys || []) {
+      const file = fileById.get(k.fileId);
+      if (file) foldedIdx.set(k.fileId, colIndex(file, k.column));
+    }
+    return { fileId: oc.fileId, idx: f ? colIndex(f, oc.column) : -1, foldedIdx };
   });
   const width = sources.length;
 
@@ -131,12 +138,13 @@ export function computeMerge(baseFile, others, outputCols, joinConfig, joinType 
     activeOthers.forEach((f) => {
       const entry = maps[f.id];
       if (!entry) return;
+      const readIdx = sources.map((s) => (s.fileId === f.id ? s.idx : (s.foldedIdx.get(f.id) ?? -1)));
       entry.map.forEach(({ row: otherRow, used }) => {
         if (!used) {
           const out = new Array(width);
           for (let c = 0; c < width; c++) {
-            const { fileId, idx } = sources[c];
-            out[c] = fileId === f.id && idx >= 0 ? (otherRow[idx] ?? "") : "";
+            const idx = readIdx[c];
+            out[c] = idx >= 0 ? (otherRow[idx] ?? "") : "";
           }
           resultRows.push(out);
         }

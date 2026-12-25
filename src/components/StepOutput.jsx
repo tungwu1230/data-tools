@@ -98,15 +98,16 @@ function StepOutput(props) {
   );
 
   const displayCols = outputCols.filter((oc) => {
-    if (fileFilter !== "all" && oc.fileId !== fileFilter) return false;
+    const sources = [oc, ...(oc.foldedKeys || [])]; // a combined key comes from several files
+    if (fileFilter !== "all" && !sources.some((s) => s.fileId === fileFilter)) return false;
     if (collectionFilter !== "all") {
       const coll = collections?.find((c) => c.id === collectionFilter);
-      if (coll && !coll.columns.includes(oc.column)) return false;
+      if (coll && !sources.some((s) => coll.columns.includes(s.column))) return false;
     }
     if (searchText.trim()) {
       const q = searchText.trim().toLowerCase();
-      const matchCol = oc.column.toLowerCase().includes(q);
-      const matchFile = oc.fileName.toLowerCase().includes(q);
+      const matchCol = sources.some((s) => s.column.toLowerCase().includes(q));
+      const matchFile = sources.some((s) => s.fileName.toLowerCase().includes(q));
       const matchOut = oc.outputName.toLowerCase().includes(q);
       if (!matchCol && !matchFile && !matchOut) return false;
     }
