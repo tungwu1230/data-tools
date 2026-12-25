@@ -8,7 +8,7 @@ export default function CollectionsSidebar(props) {
   const {
     collections, collectionsLoaded, deleteCollection, files,
     sidebarMode, createMode, setCreateMode, createName, setCreateName,
-    manualText, setManualText, fromDataFileId, setFromDataFileId,
+    manualText, setManualText, fromDataFileId, setFromDataFileId, changeFromDataFile,
     fromDataChecked, toggleFromDataChecked, fromDataFilterText, setFromDataFilterText,
     editingId, openCreateBlank, openEditCollection, cancelCreate, saveCollection,
   } = props;
@@ -123,8 +123,8 @@ export default function CollectionsSidebar(props) {
               <div className="empty-mini">請先上傳至少一份 CSV 才能從資料勾選。</div>
             ) : (
               <>
-                <Select value={fromDataFileId || ""} onChange={(e) => setFromDataFileId(e.target.value)}>
-                  {files.map((f) => <option key={f.id} value={f.name}>{f.name}</option>)}
+                <Select value={fromDataFileId || ""} onChange={(e) => changeFromDataFile(e.target.value)}>
+                  {files.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
                 </Select>
                 <Input placeholder="搜尋欄位開頭…" value={fromDataFilterText} onChange={(e) => setFromDataFilterText(e.target.value)} />
                 <div className="col-list small">

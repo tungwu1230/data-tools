@@ -70,6 +70,30 @@ function Meter({ percent }) {
     </div>
   );
 }
+// Rows of the main file that found a match in `file`; null while unknown.
+export function matchState(count, rowCount) {
+  if (count == null || !rowCount) return null;
+  return count === 0 ? "none" : count / rowCount < 0.5 ? "low" : "ok";
+}
+export function MatchNote({ count, rowCount, name }) {
+  const state = matchState(count, rowCount);
+  if (count == null) return null;
+  return (
+    <div className={"note" + (state === "none" || state === "low" ? " warn" : "")}>
+      {name && <div className="break">{name}</div>}
+      <div className="spread">
+        <b>{state === "none" ? "沒有任何一列配對成功" : "主檔配對成功"}</b>
+        <strong>
+          {count} / {rowCount} 列
+        </strong>
+      </div>
+      <Meter percent={(100 * count) / (rowCount || 1)} />
+      {state === "none"
+        ? "請換一組比對欄位，或檢查兩邊的空白、大小寫與格式是否一致。"
+        : rowCount - count + " 列未配對"}
+    </div>
+  );
+}
 export function JoinPanel({ csv, join, merged }) {
   const { files, baseFile, others, setBaseFileId } = csv;
   if (!baseFile || !others.length)
@@ -103,7 +127,7 @@ export function JoinPanel({ csv, join, merged }) {
       <hr />
       <div className="spread">
         <h3>比對欄位</h3>
-        <small>優先建議同名欄位</small>
+        <small>依名稱與內容推薦</small>
       </div>
       {others.map((f) => {
         const count = merged?.matchCounts[f.id];
@@ -125,18 +149,10 @@ export function JoinPanel({ csv, join, merged }) {
                 </label>
               );
             })}
-            {count != null && (
-              <div className="note">
-                <div className="spread">
-                  <b>主檔配對成功</b>
-                  <strong>
-                    {count} / {baseFile.rowCount} 列
-                  </strong>
-                </div>
-                <Meter percent={(100 * count) / (baseFile.rowCount || 1)} />
-                {baseFile.rowCount - count} 列未配對
-              </div>
+            {!join.suggesting && !join.joinConfig[f.id].baseKey && !join.joinConfig[f.id].theirKey && (
+              <div className="note warn">找不到內容相符的欄位，請自行選擇兩邊的比對欄位。</div>
             )}
+            <MatchNote count={count} rowCount={baseFile.rowCount} />
           </div>
         );
       })}

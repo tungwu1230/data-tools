@@ -51,6 +51,14 @@ export function useCollectionSidebar({ files, collections, createCollection, upd
     setFromDataFilterText("");
   };
 
+  // Another source file means other columns: drop the ticks from the previous
+  // file, which are no longer on screen, so they can't be saved unnoticed.
+  const changeFromDataFile = (id) => {
+    setFromDataFileId(id);
+    setFromDataChecked(new Set());
+    setFromDataFilterText("");
+  };
+
   const toggleFromDataChecked = (h) => setFromDataChecked((prev) => {
     const set = new Set(prev);
     if (set.has(h)) set.delete(h); else set.add(h);
@@ -81,7 +89,7 @@ export function useCollectionSidebar({ files, collections, createCollection, upd
 
   return {
     sidebarMode, createMode, setCreateMode, createName, setCreateName, manualText, setManualText,
-    fromDataFileId, setFromDataFileId, fromDataChecked, fromDataFilterText, setFromDataFilterText,
+    fromDataFileId, setFromDataFileId, changeFromDataFile, fromDataChecked, fromDataFilterText, setFromDataFilterText,
     editingId, openCreateFromFile, openCreateBlank, openEditCollection, cancelCreate, toggleFromDataChecked, saveCollection,
   };
 }

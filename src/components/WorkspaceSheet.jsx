@@ -23,6 +23,7 @@ export default function WorkspaceSheet({
   const cols = source ? source.headers.map((h) => ({ id: h, label: h })) : merged?.columns || [];
   const rows = (source || merged)?.previewRows || [];
   const total = source?.rowCount ?? merged?.total;
+  const garbled = (source ? [source] : files).filter((f) => f.garbled);
   return (
     <section className="sheet">
       <div className="tabs" ref={tabs}>
@@ -45,6 +46,7 @@ export default function WorkspaceSheet({
           <div className="row">
             <h2 className="clip">{source?.name || (files.length > 1 ? "合併預覽" : "輸出預覽")}</h2>
             {sample && <span className="tag">範例資料</span>}
+            {source?.encoding === "Big5" && <span className="tag">Big5</span>}
           </div>
           <small>
             {total != null && (
@@ -71,6 +73,11 @@ export default function WorkspaceSheet({
           </Button>
         )}
       </div>
+      {garbled.length > 0 && (
+        <div className="warnings" role="alert">
+          「{garbled.map((f) => f.name).join("」、「")}」有部分文字無法辨識。請另存成 UTF-8 的 CSV 再匯入。
+        </div>
+      )}
       {!source && merged?.warnings.length > 0 && (
         <details className="warnings">
           <summary>

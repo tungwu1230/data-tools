@@ -107,7 +107,7 @@ export function WorkspaceHome({ task, choose, pick, upload, help, resume, busy }
             選擇 CSV 檔案
           </Button>
           <small>
-            <span className="desktop">也可以拖放檔案到這裡　·　</span>UTF-8 編碼，支援多檔匯入
+            <span className="desktop">也可以拖放檔案到這裡　·　</span>支援 UTF-8 與 Big5 編碼，可一次匯入多檔
           </small>
         </div>
         <div className="sample">
