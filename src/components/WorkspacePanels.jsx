@@ -156,6 +156,13 @@ export function JoinPanel({ csv, join, merged }) {
           </div>
         );
       })}
+      <div>
+        <label className="row">
+          <Checkbox checked={join.combineKeys} onChange={(e) => join.setCombineKeys(e.target.checked)} />
+          <b>比對欄位只輸出一欄</b>
+        </label>
+        <small>以主檔的值為準，只出現在副檔的列改用副檔的值。取消勾選會各自輸出一欄。</small>
+      </div>
       <small>空白鍵不參與配對。副檔鍵重複時只採用第一筆。</small>
       {merged?.warnings.map((w, i) => (
         <div className="note warn" key={i}>
@@ -168,15 +175,19 @@ export function JoinPanel({ csv, join, merged }) {
 
 export function ColumnsPanel({ files, selection, output, advanced }) {
   const [query, setQuery] = useState("");
-  const { outputCols: cols, reorderOutputCols: move, renameOutputCol: rename } = output;
+  const { outputCols: cols, keys, reorderOutputCols: move, renameOutputCol: rename } = output;
+  const indices = new Map(cols.map((c, i) => [c.id, i]));
   const hidden = files.flatMap((f) =>
     f.headers
-      .filter((h) => !selection.selections[f.id]?.has(h))
-      .map((column) => ({ fileId: f.id, fileName: f.name, column, id: f.id + "::" + column })),
+      .map((column) => ({ fileId: f.id, fileName: f.name, column, id: f.id + "::" + column }))
+      .filter((c) => !indices.has(c.id) && !keys.folded.has(c.id))
+      .map((c) => ({ ...c, foldedKeys: keys.groups.get(c.id) })),
   );
   const needle = query.trim().toLowerCase();
-  const matches = (c) => [c.fileName, c.column, c.outputName].some((s) => s?.toLowerCase().includes(needle));
-  const indices = new Map(cols.map((c, i) => [c.id, i]));
+  const matches = (c) =>
+    [c.outputName, ...[c, ...(c.foldedKeys || [])].flatMap((k) => [k.fileName, k.column])].some((s) =>
+      s?.toLowerCase().includes(needle),
+    );
   return (
     <>
       <div className="row wrap">
@@ -215,12 +226,19 @@ export function ColumnsPanel({ files, selection, output, advanced }) {
               <Checkbox
                 aria-label={"選取 " + c.column}
                 checked={i !== undefined}
-                onChange={() => selection.toggleColumn(c.fileId, c.column)}
+                onChange={() =>
+                  selection.setColumns(output.linkedColumns(c.fileId, c.column), i === undefined)
+                }
               />
               <div className="grow">
                 <div className="clip muted mini">
                   {c.fileName} · {c.column}
                 </div>
+                {c.foldedKeys?.map((k) => (
+                  <div className="clip muted mini" key={k.fileId}>
+                    ＋ {k.fileName} · {k.column}
+                  </div>
+                ))}
                 {i !== undefined && (
                   <Input
                     aria-label={"輸出欄名 " + c.column}

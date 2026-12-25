@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback } from "react";
-import { buildOutputCols, arrayMove } from "../utils/outputColumns.js";
+import { buildOutputCols, groupKeys, linkedColumns as findLinked, arrayMove } from "../utils/outputColumns.js";
 
 // useOutputColumns is a derived view: the output-column list comes straight
 // from the selection (the single source of truth, owned by useColumnSelection).
@@ -7,7 +7,8 @@ import { buildOutputCols, arrayMove } from "../utils/outputColumns.js";
 //   orderPrefs    — explicit column ordering (survives selection changes)
 //   renameOverlay — user-chosen output names
 // plus the step-3 bulk-action UI state (selectedOutIds, prefix/suffix).
-export function useOutputColumns(files, selections) {
+// keyPairs (from useJoinConfig) lists the join keys to output as one column.
+export function useOutputColumns(files, selections, keyPairs) {
   const [orderPrefs, setOrderPrefs] = useState([]);
   const [renameOverlay, setRenameOverlay] = useState({});
   const [selectedOutIds, setSelectedOutIds] = useState(new Set());
@@ -15,9 +16,12 @@ export function useOutputColumns(files, selections) {
   const [suffixVal, setSuffixVal] = useState("");
 
   const outputCols = useMemo(
-    () => buildOutputCols(files, selections, orderPrefs, renameOverlay),
-    [files, selections, orderPrefs, renameOverlay]
+    () => buildOutputCols(files, selections, orderPrefs, renameOverlay, keyPairs),
+    [files, selections, orderPrefs, renameOverlay, keyPairs]
   );
+  const keys = useMemo(() => groupKeys(files, keyPairs), [files, keyPairs]);
+
+  const linkedColumns = useCallback((fileId, column) => findLinked(keyPairs, fileId, column), [keyPairs]);
 
   // Hydrate orderPrefs to the current effective order, then move. After the
   // first reorder, orderPrefs holds the full list, so new selections append and
@@ -84,7 +88,7 @@ export function useOutputColumns(files, selections) {
   }, [selectedOutIds, outputCols, prefixVal, suffixVal]);
 
   return {
-    outputCols, selectedOutIds, prefixVal, setPrefixVal, suffixVal, setSuffixVal,
+    outputCols, keys, linkedColumns, selectedOutIds, prefixVal, setPrefixVal, suffixVal, setSuffixVal,
     toggleOutSelect, selectAllOut, clearOutSel, selectOutIds, deselectOutIds, applyPrefixSuffix,
     reorderOutputCols, renameOutputCol, resetOutputName, resetSelectedOutputNames,
   };

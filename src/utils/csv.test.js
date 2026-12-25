@@ -128,3 +128,51 @@ describe("computeMerge — duplicate output labels (the collision fix)", () => {
     expect(ds.cell(ds.rows[0], "base::name")).toBe("Alice");
   });
 });
+
+describe("computeMerge — join keys combined into one column", () => {
+  const orders = file("o", "orders.csv", ["no", "member"], [
+    { no: "A1", member: "M1" },
+    { no: "A2", member: "M9" }, // no such member
+    { no: "A3", member: "" }, // blank key never matches
+  ]);
+  const members = file("m", "members.csv", ["code", "level"], [
+    { code: "M1", level: "gold" },
+    { code: "M2", level: "silver" }, // no order
+  ]);
+  const stores = file("s", "stores.csv", ["who", "store"], [
+    { who: "M9", store: "S1" },
+    { who: "M3", store: "S2" }, // no order
+  ]);
+  const key = {
+    ...oc("o::member", "o", "orders.csv", "member"),
+    foldedKeys: [
+      { fileId: "m", fileName: "members.csv", column: "code" },
+      { fileId: "s", fileName: "stores.csv", column: "who" },
+    ],
+  };
+  const cols = [oc("o::no", "o", "orders.csv", "no"), key, oc("m::level", "m", "members.csv", "level")];
+  const cfg = { m: { baseKey: "member", theirKey: "code" }, s: { baseKey: "member", theirKey: "who" } };
+  const body = (type, others = [members]) => computeMerge(orders, others, cols, cfg, type).toMatrix().slice(1);
+
+  it("left: keeps the base value on matched and unmatched rows", () => {
+    expect(body("left")).toEqual([
+      ["A1", "M1", "gold"],
+      ["A2", "M9", ""],
+      ["A3", "", ""],
+    ]);
+  });
+
+  it("inner: only matched rows", () => {
+    expect(body("inner")).toEqual([["A1", "M1", "gold"]]);
+  });
+
+  it("outer: rows that exist only in an other file show that file's key", () => {
+    expect(body("outer", [members, stores])).toEqual([
+      ["A1", "M1", "gold"],
+      ["A2", "M9", ""],
+      ["A3", "", ""],
+      ["", "M2", "silver"],
+      ["", "M3", ""],
+    ]);
+  });
+});

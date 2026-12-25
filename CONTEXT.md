@@ -29,6 +29,10 @@ concept is named or sharpened.
   output columns may share a label without overwriting each other's data.
 - **Label** — the display name of an output column. Defaults to the original
   column name; user-renamable in step 3. May be non-unique across columns.
+- **Combined key (合成的比對欄位)** — by default the join keys of the base and
+  other files share one output column, identified by the base key's column id.
+  It shows the base value, or the other file's key on outer-join rows that have
+  no base row. The user can split the keys back into one column per file.
 - **Output column list is derived** — the selection is the single source of
   truth for which columns appear in the output; the list is computed from it by
   `buildOutputCols`. Reordering and renames are transient overlays

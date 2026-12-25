@@ -34,11 +34,16 @@ export function useColumnSelection(files, collections) {
     });
   }, [collections]);
 
-  const toggleColumn = useCallback((fileId, col) => {
+  // set several columns at once, possibly in different files
+  const setColumns = useCallback((columns, checked) => {
     setSelections((prev) => {
-      const set = new Set(prev[fileId] || []);
-      if (set.has(col)) set.delete(col); else set.add(col);
-      return { ...prev, [fileId]: set };
+      const next = { ...prev };
+      for (const { fileId, column } of columns) {
+        const set = new Set(next[fileId] || []);
+        if (checked) set.add(column); else set.delete(column);
+        next[fileId] = set;
+      }
+      return next;
     });
   }, []);
 
@@ -98,7 +103,7 @@ export function useColumnSelection(files, collections) {
   const selectAll = checked => setSelections(Object.fromEntries(files.map(f => [f.id, new Set(checked ? f.headers : [])])));
 
   return {
-    selectAll, selections, filterMode, toggleColumn, visibleHeaders,
+    selectAll, selections, filterMode, setColumns, visibleHeaders,
     updateFilter, clearFilter, selectAllVisible, clearVisible,
   };
 }

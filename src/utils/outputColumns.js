@@ -1,3 +1,39 @@
+const columnId = (fileId, column) => `${fileId}::${column}`;
+
+// Which columns take part in a combined key (see keyPairs below).
+//   folded — ids of the other files' key columns, which lose their own column
+//   groups — base key column id -> the keys folded into it
+export function groupKeys(files, keyPairs) {
+  const names = new Map(files.map((f) => [f.id, f.name]));
+  const folded = new Set();
+  const groups = new Map();
+  for (const { fileId, column, baseFileId, baseColumn } of keyPairs) {
+    const baseId = columnId(baseFileId, baseColumn);
+    folded.add(columnId(fileId, column));
+    if (!groups.has(baseId)) groups.set(baseId, []);
+    groups.get(baseId).push({ fileId, fileName: names.get(fileId), column });
+  }
+  return { folded, groups };
+}
+
+// The columns that share one checkbox with (fileId, column): every key of its
+// combined key, or just the column itself. Ticking them together keeps the
+// selection in step, so splitting the keys later brings all of them back.
+export function linkedColumns(keyPairs, fileId, column) {
+  const pair = keyPairs.find(
+    (p) =>
+      (p.fileId === fileId && p.column === column) || (p.baseFileId === fileId && p.baseColumn === column),
+  );
+  if (!pair) return [{ fileId, column }];
+  const { baseFileId, baseColumn } = pair;
+  return [
+    { fileId: baseFileId, column: baseColumn },
+    ...keyPairs
+      .filter((p) => p.baseFileId === baseFileId && p.baseColumn === baseColumn)
+      .map((p) => ({ fileId: p.fileId, column: p.column })),
+  ];
+}
+
 // Pure derivation of the output-column list from the selection (the single
 // source of truth) plus two transient overlays the user controls in step 3:
 //
@@ -10,18 +46,28 @@
 // selection→output derivation (no React needed). useOutputColumns is a thin
 // useMemo wrapper over it.
 //
+// keyPairs ([{ fileId, column, baseFileId, baseColumn }], one per other file)
+// lists the join keys to output as one column: each other file's key is folded
+// into the base file's key column, so it never appears on its own. The combined
+// column is in the output when any of its keys is selected.
+//
 // The returned shape matches what consumers + the Dataset expect:
-//   { id, fileId, fileName, column, outputName }
-export function buildOutputCols(files, selections, orderPrefs = [], renameOverlay = {}) {
+//   { id, fileId, fileName, column, outputName, foldedKeys? }
+// foldedKeys ([{ fileId, fileName, column }]) is only on a combined key column.
+export function buildOutputCols(files, selections, orderPrefs = [], renameOverlay = {}, keyPairs = []) {
+  const { folded, groups } = groupKeys(files, keyPairs);
+  const isSelected = (k) => !!selections[k.fileId]?.has(k.column);
+
   // Pass 1: selected columns in "natural" order (file order, then header order).
   const natural = [];
   for (const f of files) {
-    const sel = selections[f.id];
-    if (!sel) continue;
     for (const col of f.headers) {
-      if (sel.has(col)) {
-        natural.push({ id: `${f.id}::${col}`, fileId: f.id, fileName: f.name, column: col });
-      }
+      const id = columnId(f.id, col);
+      if (folded.has(id)) continue;
+      const n = { id, fileId: f.id, fileName: f.name, column: col };
+      const foldedKeys = groups.get(id);
+      if (foldedKeys) n.foldedKeys = foldedKeys;
+      if (isSelected(n) || foldedKeys?.some(isSelected)) natural.push(n);
     }
   }
 
@@ -50,10 +96,7 @@ export function buildOutputCols(files, selections, orderPrefs = [], renameOverla
   return orderedIds.map((id) => {
     const n = naturalById.get(id);
     return {
-      id,
-      fileId: n.fileId,
-      fileName: n.fileName,
-      column: n.column,
+      ...n,
       outputName: Object.prototype.hasOwnProperty.call(renameOverlay, id) ? renameOverlay[id] : n.column,
     };
   });
