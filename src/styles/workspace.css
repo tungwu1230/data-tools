@@ -39,15 +39,34 @@ button:hover {
   background: var(--color-surface-muted);
   border-color: var(--color-border-hover);
 }
-button:disabled {
+button:disabled,
+button[aria-disabled="true"] {
   opacity: 0.45;
   cursor: default;
 }
-button:focus-visible,
-select:focus-visible,
-input:focus-visible,
-textarea:focus-visible {
-  outline: 3px solid var(--color-focus-ring);
+:focus-visible {
+  outline: 3px solid var(--focus-ring, var(--color-focus-ring));
+  outline-offset: 1px; /* a gap, so the ring shows next to green buttons */
+}
+/* inside containers that would cut an outer ring off */
+.tab:focus-visible,
+.tabs > .bare:focus-visible,
+.grid th button:focus-visible {
+  outline-offset: -3px;
+}
+::placeholder {
+  color: var(--color-text-faint);
+  opacity: 1;
+}
+/* read by screen readers only */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 svg.lucide {
   width: 19px;
@@ -314,6 +333,7 @@ aside.drawer {
 }
 .grid {
   overflow: auto;
+  scroll-padding-left: 58px; /* the pinned row numbers don't cover a focused header */
   flex: 1;
 }
 table {
@@ -479,6 +499,16 @@ input[type="checkbox"] {
 .fields input[type="text"] {
   width: 100%;
   padding: 7px;
+}
+/* column names tick the box: the label fills the row around them */
+.fields .grow > label {
+  display: block;
+  margin: -10px 0 -10px -7px;
+  padding: 10px 0 10px 7px;
+}
+.fields .grow > label:has(+ input) {
+  margin-bottom: 0;
+  padding-bottom: 0;
 }
 .fields button {
   padding: 6px;

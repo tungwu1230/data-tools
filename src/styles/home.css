@@ -37,9 +37,6 @@
 .landing header a:hover {
   color: var(--color-primary);
 }
-.landing a:focus-visible {
-  outline: 3px solid var(--color-focus-ring);
-}
 .lp-kept {
   padding: var(--space-2) max(4vw, 16px);
   background: var(--color-warning-bg);
@@ -57,6 +54,7 @@
 
 /* ── First screen ─────────────────────────────────────────── */
 .lp-hero {
+  --focus-ring: var(--color-focus-ring-inverse);
   background: var(--color-primary);
   color: var(--color-text-inverse);
 }
@@ -137,6 +135,9 @@
   min-height: 35px;
   padding: 0;
 }
+.lp-link td .text:focus-visible {
+  outline-offset: -3px;
+}
 .lp-link td .text:hover {
   background: none;
 }
@@ -163,6 +164,7 @@
 
 /* ── Tables: undo the workbench grid (tall rows, pinned first column) ── */
 .lp-table {
+  --focus-ring: var(--color-focus-ring);
   overflow: auto hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-inner);

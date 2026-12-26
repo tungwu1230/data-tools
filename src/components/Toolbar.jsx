@@ -10,7 +10,7 @@ export const tasks = [
 ];
 export function Brand({ home }) {
   return (
-    <Button className="brand" aria-label="首頁" onClick={home}>
+    <Button className="brand" aria-label="Data Tools 首頁" onClick={home}>
       {logo}
       <span>Data Tools</span>
     </Button>

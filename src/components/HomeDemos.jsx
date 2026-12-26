@@ -341,8 +341,8 @@ export function ColumnsDemo({ demo }) {
             />
             <Button
               aria-label={column + " 上移"}
-              disabled={!i}
-              onClick={() => setCols((list) => arrayMove(list, i, i - 1))}
+              aria-disabled={!i}
+              onClick={() => i && setCols((list) => arrayMove(list, i, i - 1))}
             >
               <ArrowUp />
             </Button>

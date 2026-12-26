@@ -1,4 +1,5 @@
-import { memo } from "react";
+import { memo, useId } from "react";
+import { keepFocus } from "../utils/keepFocus.js";
 import { highlightMatch } from "../utils/highlightMatch.jsx";
 import { useResizableSidebar } from "../hooks/useResizableSidebar.js";
 import { useVirtualScroll } from "../hooks/useVirtualScroll.js";
@@ -34,6 +35,7 @@ function ColumnSelectionSidebar(props) {
     openCreateFromFile,
   } = props;
 
+  const uid = useId();
   const { width, isResizing, startResizing } = useResizableSidebar({
     initialWidth: 280,
     minWidth: 220,
@@ -78,9 +80,9 @@ function ColumnSelectionSidebar(props) {
 
       {files.length > 1 && (
         <div className="sidebar-field">
-          <label className="sidebar-label">當前選取檔案</label>
+          <label className="sidebar-label" htmlFor={uid + "file"}>當前選取檔案</label>
           <div className="input-with-icon">
-            <Select value={activeFile.id} onChange={(e) => setActiveFileId(e.target.value)}>
+            <Select id={uid + "file"} value={activeFile.id} onChange={(e) => setActiveFileId(e.target.value)}>
               {files.map((f) => (
                 <option key={f.id} value={f.id}>
                   {f.name} (已選 {(selections[f.id] || new Set()).size}/{f.headers.length})
@@ -97,6 +99,8 @@ function ColumnSelectionSidebar(props) {
           <Search size={13} className="input-icon icon-faint" />
           <Input
             className="search-input"
+            id={uid + "search"}
+            aria-label="搜尋欄位，或輸入 $集合名稱$"
             placeholder="搜尋欄位，或 $集合名稱$"
             value={fm.text || ""}
             onChange={(e) => updateFilter(activeFile.id, e.target.value)}
@@ -106,7 +110,12 @@ function ColumnSelectionSidebar(props) {
         {appliedCollection && (
           <div className="applied-set">
             <span>套用集合「{appliedCollection.name}」</span>
-            <button onClick={() => clearFilter(activeFile.id)}>清除</button>
+            <button
+              type="button"
+              onClick={() => keepFocus(() => clearFilter(activeFile.id), uid + "search")}
+            >
+              清除
+            </button>
           </div>
         )}
 
