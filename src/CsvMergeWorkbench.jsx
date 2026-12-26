@@ -12,6 +12,7 @@ import { useCollections } from "./hooks/useCollections.js";
 import { useCollectionSidebar } from "./hooks/useCollectionSidebar.js";
 import { useColumnSelection } from "./hooks/useColumnSelection.js";
 import { useOutputColumns } from "./hooks/useOutputColumns.js";
+import { useLeaveWarning } from "./hooks/useLeaveWarning.js";
 import { analysisHeaders } from "./utils/workspace.js";
 import { tasks, Brand, WorkspaceHome, Toolbar } from "./components/WorkspaceHome.jsx";
 import {
@@ -23,6 +24,7 @@ import {
   QualityPanel,
   matchState,
 } from "./components/WorkspacePanels.jsx";
+import ImportFailures from "./components/ImportFailures.jsx";
 import WorkspaceSheet from "./components/WorkspaceSheet.jsx";
 import { Button } from "./components/ui/index.js";
 import CollectionsSidebar from "./components/CollectionsSidebar.jsx";
@@ -43,6 +45,7 @@ const modalTitles = {
   blocked: "還不能下載",
   confirm: "下載前確認配對結果",
   nomatch: "沒有配對到資料",
+  failed: "有檔案沒有匯入",
 };
 
 export default function CsvMergeWorkbench({ storage }) {
@@ -61,9 +64,11 @@ export default function CsvMergeWorkbench({ storage }) {
   const [selectionId, setSelectionId] = useState(null);
   const [column, setColumn] = useState(0);
   const [sample, setSample] = useState(false);
+  const [importResult, setImportResult] = useState(null);
   const request = useSharedWorker();
   const csv = useCsvFiles(request);
   const { files, baseFile, others, fileInputRef, uploadStatus, loadingFiles } = csv;
+  useLeaveWarning(files.length > 0 && !sample); // sample data is one click away
   const join = useJoinConfig(request, baseFile, others);
   const sets = useCollections(storage);
   const sidebar = useCollectionSidebar({ files, ...sets });
@@ -130,16 +135,15 @@ export default function CsvMergeWorkbench({ storage }) {
     setColumn(0);
   }
   async function upload(list, demo = false) {
-    if (Array.from(list).some((f) => !f.name.toLowerCase().endsWith(".csv"))) {
-      alert("請選擇 CSV 檔案。");
-      fileInputRef.current.value = "";
-      return;
-    }
     if (loadingFiles || !list.length) return;
-    const parsed = await csv.handleUpload(list);
-    if (!parsed) return;
+    const { added, failed } = await csv.handleUpload(list);
+    if (failed.length) {
+      setImportResult({ added: added.length, failed, kept: files.length });
+      setDialog("failed");
+    }
+    if (!added.length) return;
     setSample(demo);
-    if (home) enter([...files, ...parsed]);
+    if (home) enter([...files, ...added]);
     else choose("join");
   }
   function download() {
@@ -303,6 +307,16 @@ export default function CsvMergeWorkbench({ storage }) {
                 <p>點擊表頭可探索分布。下載與複製使用完整輸出結果，畫面只預覽前 100 列。</p>
                 <p>檔案只在瀏覽器內處理，重新整理會清除檔案，已儲存的欄位集合會保留。</p>
               </div>
+            )}
+            {dialog === "failed" && (
+              <ImportFailures
+                {...importResult}
+                close={close}
+                retry={() => {
+                  close();
+                  pick();
+                }}
+              />
             )}
             {dialog === "remove" && (
               <>

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { parseCollectionSyntax } from "../utils/columns.js";
+import { changedGroups, parseCollectionSyntax } from "../utils/columns.js";
 import { pruneByKey } from "../utils/state.js";
 
 // per-file column checkboxes + the prefix/collection filter above them
@@ -100,10 +100,26 @@ export function useColumnSelection(files, collections) {
     });
   }, [visibleHeaders]);
 
-  const selectAll = checked => setSelections(Object.fromEntries(files.map(f => [f.id, new Set(checked ? f.headers : [])])));
+  // Tick or untick many rows at once, remembering exactly what changed so it can
+  // be undone. Undo is itself a bulk change, so undoing twice brings it back.
+  const [lastBulk, setLastBulk] = useState(null); // { groups, checked }
+  const setGroups = (groups, checked) => {
+    const changed = changedGroups(groups, checked, selections);
+    if (changed.length === 0) return;
+    setColumns(changed.flat(), checked);
+    setLastBulk({ groups: changed, checked });
+  };
+  const canUndo = !!lastBulk && changedGroups(lastBulk.groups, !lastBulk.checked, selections).length > 0;
+  const bulkUndo = canUndo
+    ? {
+        count: lastBulk.groups.length,
+        checked: lastBulk.checked,
+        run: () => setGroups(lastBulk.groups, !lastBulk.checked),
+      }
+    : null;
 
   return {
-    selectAll, selections, filterMode, setColumns, visibleHeaders,
+    setGroups, bulkUndo, selections, filterMode, setColumns, visibleHeaders,
     updateFilter, clearFilter, selectAllVisible, clearVisible,
   };
 }
