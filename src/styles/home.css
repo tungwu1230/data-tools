@@ -1,0 +1,470 @@
+/* Home page (#/). Scoped under .landing; the demos reuse .choices, .note,
+ * .track, .fields and .tag from workspace.css. */
+.landing {
+  font-size: var(--font-size-xl);
+  overflow-x: clip;
+}
+.lp-band {
+  padding: clamp(40px, 6vw, 76px) max(4vw, 16px);
+}
+.lp-wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+.landing button {
+  min-height: 44px;
+}
+.landing small {
+  font-size: var(--font-size-md);
+  color: var(--color-text-secondary);
+}
+.landing h2 {
+  font-size: clamp(26px, 2.7vw, 33px);
+  line-height: 1.25;
+  letter-spacing: -0.8px;
+}
+.landing header {
+  padding: 0 max(4vw, 16px);
+}
+.landing header a {
+  padding: 10px 8px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.landing header a:hover {
+  color: var(--color-primary);
+}
+.landing a:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+}
+.lp-kept {
+  padding: var(--space-2) max(4vw, 16px);
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+  font-size: var(--font-size-lg);
+  overflow-wrap: anywhere;
+}
+.landing footer {
+  padding: var(--space-5) max(4vw, 16px);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-md);
+}
+
+/* ── First screen ─────────────────────────────────────────── */
+.lp-hero {
+  background: var(--color-primary);
+  color: var(--color-text-inverse);
+}
+.lp-hero > .lp-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(28px, 5vw, 72px);
+  align-items: center;
+}
+.lp-hero h1 {
+  font-size: clamp(34px, 4.3vw, 54px);
+  font-weight: 750;
+  letter-spacing: -1.5px;
+  line-height: 1.18;
+}
+.lp-hero p {
+  margin: 18px 0 28px;
+  max-width: 26em;
+  color: var(--color-hero-text);
+  font-size: var(--font-size-3xl);
+}
+.lp-hero .lp-safe {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 22px 0 0;
+  font-size: var(--font-size-lg);
+}
+.lp-start,
+.lp-try {
+  padding: 13px 24px;
+  font-size: var(--font-size-2xl);
+}
+.lp-start {
+  border-color: var(--color-surface);
+  color: var(--color-primary);
+}
+.lp-start:hover {
+  background: var(--color-tag-bg);
+}
+.lp-try {
+  border-color: var(--color-hero-border);
+  background: none;
+  color: var(--color-text-inverse);
+}
+.lp-try:hover {
+  background: var(--color-hero-hover);
+}
+.lp-link {
+  position: relative;
+  display: grid;
+  gap: var(--space-5);
+}
+.lp-link > * {
+  min-width: 0;
+}
+.lp-link > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.lp-link path {
+  fill: none;
+  stroke: var(--color-hero-line);
+  stroke-width: 1.5;
+}
+.lp-link path.on {
+  stroke: var(--color-hero-line-active);
+  stroke-width: 3;
+}
+.lp-link tbody tr {
+  cursor: pointer;
+}
+.lp-link td .text {
+  min-height: 35px;
+  padding: 0;
+}
+.lp-link td .text:hover {
+  background: none;
+}
+.lp-hero .lp-link p {
+  margin: -8px 0 0;
+  font-size: var(--font-size-md);
+}
+.lp-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(40px, 6vw, 84px);
+}
+.lp-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: 7px;
+  font-size: var(--font-size-md);
+  white-space: nowrap;
+}
+.lp-caption span {
+  color: var(--color-hero-text);
+}
+
+/* ── Tables: undo the workbench grid (tall rows, pinned first column) ── */
+.lp-table {
+  overflow: auto hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-inner);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.lp-link .lp-table {
+  border: 0;
+}
+.lp-table th,
+.lp-table td {
+  position: static;
+  overflow: visible;
+  height: 36px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: var(--color-surface);
+  color: inherit;
+  font-size: var(--font-size-md);
+  text-align: left;
+}
+.lp-table tr:hover td {
+  background: var(--color-surface);
+}
+.lp-table th {
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+.lp-table tr:last-child td {
+  border-bottom: 0;
+}
+.lp-table .num {
+  text-align: right;
+}
+.lp-table .key {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+.lp-table .joined,
+.lp-table tr:hover .joined {
+  background: var(--color-joined-bg);
+}
+.lp-table tr.on td {
+  background: var(--color-linked-bg);
+}
+.lp-table tr.on .joined {
+  background: var(--color-joined-active-bg);
+}
+.lp-table .fate {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+.lp-table tr.off td,
+.lp-table tr.off:hover .joined {
+  background: var(--color-bg);
+  color: var(--color-text-subtle);
+  text-decoration: line-through;
+}
+.lp-table tr.off .fate {
+  font-weight: 400;
+  text-decoration: none;
+}
+.lp-blank {
+  padding: 2px 7px;
+  border-radius: var(--radius-tag);
+  background: var(--color-joined-active-bg);
+  color: var(--color-warning-text);
+  font-size: var(--font-size-sm);
+}
+
+/* ── Steps ────────────────────────────────────────────────── */
+.lp-steps {
+  padding-block: 30px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+.lp-steps ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px 40px;
+  padding: 0;
+  list-style: none;
+}
+.lp-steps li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 14px;
+}
+.lp-steps i {
+  grid-row: span 2;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-round);
+  background: var(--color-tag-bg);
+  color: var(--color-primary);
+  font: 700 var(--font-size-2xl) / 36px var(--font-brand);
+  text-align: center;
+}
+.lp-steps b {
+  font-size: var(--font-size-2xl);
+}
+.lp-steps span {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-lg);
+}
+
+/* ── The four tools ───────────────────────────────────────── */
+.lp-tool {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: 24px clamp(28px, 5vw, 72px);
+  align-items: start;
+}
+.lp-tool + .lp-tool {
+  margin-top: clamp(52px, 7vw, 92px);
+}
+.lp-tool > div:first-child > svg {
+  display: block;
+  width: 92px;
+  height: 65px;
+  margin-bottom: var(--space-3);
+}
+.lp-tool > div:first-child > p {
+  max-width: 27em;
+  margin: 10px 0 18px;
+  color: var(--color-text-secondary);
+}
+.lp-demo {
+  padding: clamp(16px, 2vw, 24px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-panel);
+}
+.lp-demo .choices button {
+  font-size: var(--font-size-lg);
+  white-space: normal;
+}
+.lp-demo .note {
+  font-size: var(--font-size-lg);
+}
+.lp-table + .note {
+  margin-top: var(--space-4);
+}
+.lp-sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin: var(--space-4) 0 var(--space-3);
+}
+.lp-view {
+  min-height: 270px;
+  margin-top: var(--space-4);
+}
+.lp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin-bottom: 14px;
+}
+.lp-chips .tag {
+  font-size: var(--font-size-sm);
+}
+.lp-hist {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-1);
+  height: 190px;
+  border-bottom: 1px solid var(--color-border-dashed);
+}
+.lp-hist div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100%;
+  min-width: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+.lp-hist i {
+  border-radius: var(--radius-bar) var(--radius-bar) 0 0;
+  background: var(--color-primary);
+}
+.lp-axis {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: 6px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+.lp-bar {
+  display: grid;
+  grid-template-columns: 5em minmax(0, 1fr) 6.6em;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: 38px;
+  font-size: var(--font-size-lg);
+}
+.lp-bar .track {
+  height: 20px;
+}
+.lp-bar span:last-child {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-md);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.lp-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+.lp-columns .fields:last-child {
+  border: 0;
+}
+.lp-columns .fields input[type="text"] {
+  flex: 1;
+  min-height: 44px;
+}
+.lp-columns .fields button {
+  width: 44px;
+  flex: none;
+}
+.lp-columns .lp-sum {
+  margin-top: 10px;
+}
+.lp-columns .lp-table + small {
+  display: block;
+  margin-top: 10px;
+}
+.lp-gap {
+  margin: var(--space-4) 0;
+}
+.lp-gap .spread {
+  margin-bottom: 5px;
+}
+
+/* ── Closing band ─────────────────────────────────────────── */
+.lp-end {
+  border-top: 1px solid var(--color-border);
+  background: var(--color-nav-active-bg);
+}
+.lp-end > .lp-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 48px;
+}
+.lp-end ul {
+  margin: var(--space-3) 0 0;
+  padding-left: 1.2em;
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 1080px) {
+  .lp-hero > .lp-wrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 960px) {
+  .landing header a {
+    display: none;
+  }
+  .lp-tool,
+  .lp-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .landing .narrow {
+    display: none;
+  }
+  .lp-steps ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lp-pair {
+    gap: 34px;
+  }
+  .lp-table th,
+  .lp-table td {
+    padding: 0 var(--space-2);
+  }
+  .lp-caption {
+    font-size: var(--font-size-sm);
+  }
+  .lp-hero p {
+    margin: 12px 0 20px;
+    font-size: var(--font-size-xl);
+  }
+  .lp-start,
+  .lp-try {
+    flex: 1 1 auto;
+    padding: 13px 16px;
+    font-size: var(--font-size-xl);
+  }
+}

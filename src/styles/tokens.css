@@ -7,7 +7,6 @@
   /* ── Brand / primary (green) ─────────────────────────────── */
   --color-primary: #08634f;
   --color-primary-hover: #064c3c;
-  --color-primary-strong: #14755b; /* selected card outline */
   --color-primary-text: #275d4b; /* text on --color-note-bg */
   --color-primary-fill: #369579; /* meter fill */
   --color-primary-shadow: #053c2712;
@@ -73,6 +72,16 @@
   --color-venn-stroke: #155748;
   --color-venn-fill: #81c7a1;
 
+  /* ── Home page ───────────────────────────────────────────── */
+  --color-hero-text: #e2f1e9; /* secondary text on --color-primary */
+  --color-hero-border: #ffffff80;
+  --color-hero-hover: #ffffff1f;
+  --color-hero-line: #ffffff59; /* links between the two sample tables */
+  --color-hero-line-active: #ffcf81;
+  --color-linked-bg: #dcefe3; /* selected row */
+  --color-joined-bg: #fff5df; /* cells that came from the second file */
+  --color-joined-active-bg: #ffe3b0;
+
   /* ── Overlays & shadows ──────────────────────────────────── */
   --color-backdrop: #142c275c;
   --color-overlay: #142c274f;
@@ -116,7 +125,6 @@
   --radius-control: 9px;
   --radius-note: 10px;
   --radius-panel-mobile: 12px;
-  --radius-card-mobile: 13px;
   --radius-inner: 12px; /* cards and panels inside dialogs */
   --radius-panel: 15px;
   --radius-card: 16px;

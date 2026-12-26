@@ -20,7 +20,7 @@ A single-page CSV merge tool (`CSV 合併工作台`, UI text is in Traditional C
 
 ## Architecture
 
-`CsvMergeWorkbench.jsx` connects the task-oriented home to a single workspace. WorkspaceSheet shows the selected source or output. The four tools share state across desktop side panels and mobile dialogs. StepOutput (batch editing), StepDataQuality (detailed report) and ExploreMode load on demand. Keep drag-and-drop imports out of always-loaded hooks.
+`CsvMergeWorkbench.jsx` holds all state and renders one of two pages, chosen by the URL hash (`useRoute`, `utils/route.js`): the home page (`#/`, `HomePage`) or the workbench (`#/app`). Switching pages never reloads, so files and settings stay; a new page must keep its state there too. Without files the workbench shows `ImportScreen`. WorkspaceSheet shows the selected source or output. The four tools share state across desktop side panels and mobile dialogs. StepOutput (batch editing), StepDataQuality (detailed report) and ExploreMode load on demand. Keep drag-and-drop imports out of always-loaded hooks.
 
 Hook responsibilities and how they connect (see `src/CsvMergeWorkbench.jsx` for the wiring):
 
@@ -31,6 +31,7 @@ Hook responsibilities and how they connect (see `src/CsvMergeWorkbench.jsx` for 
 - `useOutputColumns(files, selections, keyPairs)` — a **derived view** over `selections`: the output-column list comes straight from the selection (no separate copy). Only renaming/reordering/prefix-suffix live here, as transient overlays (`renameOverlay`, `orderPrefs`) on top of the derivation. Pure derivation lives in `utils/outputColumns.js: buildOutputCols` (the test surface). Reordering survives later selection changes. With `keyPairs`, each other file's key is folded into the base key's column (`foldedKeys` on that column); it shows while any of its keys is selected, and its checkbox sets all of them (`linkedColumns`).
 - `useMerge(request, active, baseFile, others, outputCols, joinConfig, joinType)` — schedules a worker preview when all keys and at least one output column are present. Only summaries matching the current inputs enable export.
 - `useDataQuality` / `useExploreMode` — analyze a source file or the current output in the worker. Output exploration uses disambiguated analysis headers without changing CSV labels.
+- `useRoute()` / `go(page)` — current page from the hash. Hash routes because GitHub Pages returns 404 for other paths; any hash that isn't `#/app` is the home page, so its section anchors (`#explore`) work.
 - `useLeaveWarning(active)` — asks before a reload or close clears the workspace; on while user files (not the sample data) are loaded.
 - `useCollectionSidebar` — local UI-only state for the collections sidebar (list vs. create-new-collection form); calls `useCollections.createCollection` to persist.
 
@@ -46,11 +47,16 @@ Merge semantics (`utils/csv.js: computeMerge`): returns a **`Dataset`** value ob
 
 `useCollections(storage)` takes the storage adapter as an argument (threaded from `main.jsx`), so the hook is testable through its interface — no global reach. The async load/persist logic lives in `utils/collectionsStore.js: createCollectionsStore(storage)`, which is the test surface (pure-ish, no React). `main.jsx` picks the adapter: it prefers the host environment's `window.storage` if present (the app was prototyped against such a host), else falls back to `storage/localStorageAdapter.js`. The adapter contract is `get(key) → { value } | null` and `set(key, value) → true` (the collections store calls them with a `false` second arg for host-env scope compatibility; the localStorage adapter ignores it). If you touch persistence, keep the adapter contract intact and keep `main.jsx`'s "prefer host, fall back to localStorage" wiring.
 
+### The home page
+
+`HomePage` introduces the four tools with small working demos (`HomeDemos.jsx`). `utils/homeDemo.js: buildHomeDemo` works out every figure they show by running the real merge, quality and distribution code on `sampleTables()`, the same tables as 用範例試試. Don't write results into the page by hand; the test there pins the ones its text relies on.
+
 ### Other notes
 
 - Styles live in `src/styles/` and are imported in this order by `CsvMergeWorkbench.jsx` (order matters: later files win ties, e.g. `advanced.css`'s `.empty`):
   - `tokens.css` — design tokens on `:root` (colours, font sizes, spacing, radius, shadows). The only place raw colour values belong; everything else, inline styles included, uses `var(--…)`.
   - `workspace.css` — the main UI: element base styles (`button`, `input`, `select`) plus variant/layout classes.
+  - `home.css` — the home page, scoped under `.landing`. Imported last.
   - `advanced.css` — the advanced dialogs (batch edit, quality report, explore mode, collection sidebars), scoped under `.wb`. Same tokens as the main UI.
 - Base components live in `src/components/ui/` (`Button` with `variant` = default/primary/text/bare/ghost/danger, `size` = md/sm and `full`; `Input`, `Checkbox`, `Select` with `options`/`placeholder`). Use them everywhere instead of raw elements. They render the same elements with the variant classes, so the global element rules in `workspace.css` stay the base look. Keep inline `style` for values computed at runtime (bar widths, virtual-scroll offsets, table column widths); put everything else in CSS.
 - IDs for files/collections/output-columns are generated by `utils/ids.js: nextId()` (a module-level counter + timestamp), not UUIDs.
