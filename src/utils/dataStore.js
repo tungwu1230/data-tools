@@ -4,7 +4,7 @@ import Papa from "papaparse";
 import { computeMerge } from "./csv.js";
 import { suggestKeys } from "./joinKeys.js";
 import { analyzeDataQuality } from "./quality.js";
-import { computeExploreAnalysis } from "./exploreAnalysis.js";
+import { computeExploreAnalysis, suggestExploreColumn } from "./exploreAnalysis.js";
 
 // How many rows the main thread gets to show (source and result previews).
 export const PREVIEW_ROWS = 100;
@@ -100,6 +100,10 @@ export function createDataStore() {
     // Tab-separated, for pasting into Excel / Google Sheets.
     tsv(mergeId) {
       return getMerged(mergeId).toMatrix().map((row) => row.join("\t")).join("\n");
+    },
+
+    suggestColumn(fileId) {
+      return suggestExploreColumn(analysisFile(fileId));
     },
 
     explore({ fileAId, colA, typeA, fileBId, colB, typeB }) {

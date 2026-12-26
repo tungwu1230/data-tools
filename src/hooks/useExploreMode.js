@@ -10,6 +10,7 @@ export function useExploreMode(request, files, initialFileId = null, initialColu
   const [typeB, setTypeB] = useState("auto");
   const [analysis, setAnalysis] = useState(null);
   const [pending, setPending] = useState(false);
+  const [suggesting, setSuggesting] = useState(!initialColumn);
   const requestIdRef = useRef(0);
 
   // self-heal file selection when the file list changes, same pattern as useCsvFiles.baseFileId
@@ -34,6 +35,21 @@ export function useExploreMode(request, files, initialFileId = null, initialColu
   useEffect(() => {
     if (colB && fileB && !fileB.headers.includes(colB)) setColB(null);
   }, [fileB]); // eslint-disable-line
+
+  // Opened (or switched to a file) without a column: start on one whose chart
+  // says something, rather than on an ID column that is usually first.
+  useEffect(() => {
+    if (!fileA || fileA.headers.includes(colA)) return setSuggesting(false);
+    let stale = false;
+    setSuggesting(true);
+    request("suggestColumn", { fileId: fileA.id })
+      .then((column) => !stale && setColA((picked) => picked ?? column))
+      .catch((err) => console.error("挑選預設欄位時發生錯誤：", err.message))
+      .finally(() => !stale && setSuggesting(false));
+    return () => {
+      stale = true;
+    };
+  }, [fileAId]); // eslint-disable-line
 
   // a fresh column pick shouldn't silently inherit the previous column's type override
   useEffect(() => setTypeA("auto"), [colA]);
@@ -78,7 +94,7 @@ export function useExploreMode(request, files, initialFileId = null, initialColu
   // collapses the comparing/sameFile/bothDiscreteNumeric/pairwise combination
   // into one tag the component can switch on.
   const view = useMemo(() => {
-    if (!colAValid) return { kind: "empty" };
+    if (!colAValid) return { kind: suggesting ? "loading" : "empty" };
     if (pending || !analysis) return { kind: "loading" };
     const { distA, distB, comparing, sameFile, bothDiscreteNumeric, distCompare, pairwise } = analysis;
     if (!distA) return { kind: "empty" };
@@ -90,7 +106,7 @@ export function useExploreMode(request, files, initialFileId = null, initialColu
     if (bothDiscreteNumeric) return { kind: "discreteCompare", data: distCompare, labelA, labelB };
     if (sameFile) return pairwise ? { kind: "pairwise", pairwise } : { kind: "empty" };
     return distB ? { kind: "sideBySide", distA, distB, labelA, labelB } : { kind: "empty" };
-  }, [colAValid, pending, analysis, fileA, fileB, colA, colB]);
+  }, [colAValid, suggesting, pending, analysis, fileA, fileB, colA, colB]);
 
   const clearCompare = () => {
     setFileBId(null);
