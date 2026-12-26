@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
-import { nextId } from "../utils/ids.js";
+import { importFiles } from "../utils/importFiles.js";
 
 // owns the uploaded file list and which one is the merge base.
 //
@@ -16,33 +16,16 @@ export function useCsvFiles(request) {
   const [baseFileId, setBaseFileId] = useState(null);
   const fileInputRef = useRef(null);
 
+  // Adds every file that can be read and resolves to { added, failed } (see importFiles).
   const handleUpload = useCallback(async (inputFiles) => {
-    const list = Array.from(inputFiles || []);
-    if (list.length === 0) return;
     setLoadingFiles(true);
-    const parsed = [];
-    let currentId = null;
     try {
-      for (let i = 0; i < list.length; i++) {
-        const f = list[i];
-        const id = nextId();
-        currentId = id;
-        setUploadStatus({ name: f.name, index: i, count: list.length, progress: 0 });
-        const { headers, rowCount, previewRows, encoding, garbled } = await request("parse", { fileId: id, file: f }, {
-          onProgress: (progress) => setUploadStatus({ name: f.name, index: i, count: list.length, progress }),
-        });
-        parsed.push({ id, name: f.name, headers, rowCount, previewRows, encoding, garbled });
+      const { added, failed } = await importFiles(request, inputFiles, setUploadStatus);
+      if (added.length > 0) {
+        setFiles((prev) => [...prev, ...added]);
+        setBaseFileId((prev) => prev ?? added[0].id);
       }
-      setFiles((prev) => [...prev, ...parsed]);
-      setBaseFileId((prev) => prev ?? parsed[0].id);
-      return parsed;
-    } catch (err) {
-      console.error(err);
-      // the batch is dropped as a whole, so free whatever the worker already kept from it
-      for (const fileId of [...parsed.map((p) => p.id), currentId]) {
-        if (fileId) request("removeFile", { fileId }).catch(() => {});
-      }
-      alert("讀取檔案時發生錯誤，請確認上傳的是標準格式的 CSV。");
+      return { added, failed };
     } finally {
       setLoadingFiles(false);
       setUploadStatus(null);

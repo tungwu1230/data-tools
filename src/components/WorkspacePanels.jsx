@@ -188,6 +188,15 @@ export function ColumnsPanel({ files, selection, output, advanced }) {
     [c.outputName, ...[c, ...(c.foldedKeys || [])].flatMap((k) => [k.fileName, k.column])].some((s) =>
       s?.toLowerCase().includes(needle),
     );
+  const rows = [...cols, ...hidden].filter(matches);
+  // while searching, both buttons only touch the rows on screen
+  const scope = needle ? `這 ${rows.length} 欄` : "";
+  const setAll = (checked) =>
+    selection.setGroups(
+      rows.map((c) => output.linkedColumns(c.fileId, c.column)),
+      checked,
+    );
+  const undo = selection.bulkUndo;
   return (
     <>
       <div className="row wrap">
@@ -206,20 +215,30 @@ export function ColumnsPanel({ files, selection, output, advanced }) {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
-      <div className="spread">
+      <div className="spread wrap">
         <b>
           輸出 {cols.length} / {cols.length + hidden.length} 欄
         </b>
-        <Button variant="text" onClick={() => selection.selectAll(true)}>
-          全選
-        </Button>
-        <Button variant="text" onClick={() => selection.selectAll(false)}>
-          清除
-        </Button>
+        <div className="row">
+          <Button variant="text" disabled={!rows.length} onClick={() => setAll(true)}>
+            全選{scope}
+          </Button>
+          <Button variant="text" disabled={!rows.length} onClick={() => setAll(false)}>
+            清除{scope}
+          </Button>
+        </div>
       </div>
+      {undo && (
+        <div className="note spread" role="status">
+          已{undo.checked ? "勾選" : "取消勾選"} {undo.count} 欄
+          <Button variant="text" onClick={undo.run}>
+            復原
+          </Button>
+        </div>
+      )}
       <small>取消勾選不影響比對。重名欄位可在這裡改名。</small>
       <div>
-        {[...cols, ...hidden].filter(matches).map((c) => {
+        {rows.map((c) => {
           const i = indices.get(c.id);
           return (
             <div className="fields row" key={c.id}>
