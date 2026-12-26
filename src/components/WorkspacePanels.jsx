@@ -1,6 +1,5 @@
 import { ArrowUp, ArrowDown, ArrowRight, X, Folder, SlidersHorizontal } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import { keepFocus } from "../utils/keepFocus.js";
 import { Button, Checkbox, Input, Select } from "./ui/index.js";
 
 export function Modal({ title, close, children, wide = false }) {
@@ -238,7 +237,6 @@ export function ColumnsPanel({ files, selection, output, advanced }) {
       </div>
       <Input
         type="search"
-        id={uid + "search"}
         aria-label="搜尋來源或欄位名稱"
         placeholder="搜尋來源或欄位名稱"
         value={query}
@@ -260,7 +258,7 @@ export function ColumnsPanel({ files, selection, output, advanced }) {
       {undo && (
         <div className="note spread" role="status">
           已{undo.checked ? "勾選" : "取消勾選"} {undo.count} 欄
-          <Button variant="text" onClick={() => keepFocus(undo.run, uid + "search")}>
+          <Button variant="text" onClick={undo.run}>
             復原
           </Button>
         </div>

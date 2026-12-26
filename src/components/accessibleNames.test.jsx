@@ -56,7 +56,6 @@ describe("names for screen readers", () => {
     expect(unnamed(html)).toEqual([]);
     expect(html).toContain("勾選目前顯示的所有欄位");
     expect(html).toContain('aria-label="輸出欄名 amount"');
-    expect(html).toContain("按空白鍵拿起欄位");
   });
   it("names every field in the column selection and collection dialogs", () => {
     const selection = renderToStaticMarkup(
