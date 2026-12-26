@@ -49,12 +49,12 @@ export function Panel({ title, mobile, children, close, action }) {
   );
 }
 
-const types = [
+export const joinTypes = [
   ["left", "左合併", "保留主檔所有列，未配對的欄位留空。"],
   ["inner", "內部合併", "只保留所有檔案都能配對的列。"],
   ["outer", "全外合併", "也列出副檔未配對的有效鍵。"],
 ];
-function Venn({ type }) {
+export function Venn({ type }) {
   return (
     <svg className="venn" viewBox="0 0 60 36" aria-hidden="true" strokeWidth="1.6">
       <circle className={type === "inner" ? undefined : "on"} cx="21" cy="18" r="15" />
@@ -63,7 +63,7 @@ function Venn({ type }) {
     </svg>
   );
 }
-function Meter({ percent }) {
+export function Meter({ percent }) {
   return (
     <div className="track">
       <i style={{ width: percent + "%" }} />
@@ -111,7 +111,7 @@ export function JoinPanel({ csv, join, merged }) {
       <hr />
       <h3>如何保留資料列？</h3>
       <div className="choices">
-        {types.map(([id, label]) => (
+        {joinTypes.map(([id, label]) => (
           <Button
             key={id}
             aria-pressed={join.joinType === id}
@@ -123,7 +123,7 @@ export function JoinPanel({ csv, join, merged }) {
           </Button>
         ))}
       </div>
-      <small>{types.find((t) => t[0] === join.joinType)[2]}</small>
+      <small>{joinTypes.find((t) => t[0] === join.joinType)[2]}</small>
       <hr />
       <div className="spread">
         <h3>比對欄位</h3>

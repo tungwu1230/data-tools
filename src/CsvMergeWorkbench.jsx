@@ -3,6 +3,7 @@ import { ArrowRight, Download, Info } from "lucide-react";
 import "./styles/tokens.css";
 import "./styles/workspace.css";
 import "./styles/advanced.css";
+import "./styles/home.css";
 import { useSharedWorker } from "./hooks/useSharedWorker.js";
 import { useCsvFiles } from "./hooks/useCsvFiles.js";
 import { useJoinConfig } from "./hooks/useJoinConfig.js";
@@ -13,8 +14,12 @@ import { useCollectionSidebar } from "./hooks/useCollectionSidebar.js";
 import { useColumnSelection } from "./hooks/useColumnSelection.js";
 import { useOutputColumns } from "./hooks/useOutputColumns.js";
 import { useLeaveWarning } from "./hooks/useLeaveWarning.js";
+import { useRoute, go } from "./hooks/useRoute.js";
 import { analysisHeaders } from "./utils/workspace.js";
-import { tasks, Brand, WorkspaceHome, Toolbar } from "./components/WorkspaceHome.jsx";
+import { sampleFiles } from "./utils/sampleFiles.js";
+import { tasks, Brand, Toolbar } from "./components/Toolbar.jsx";
+import HomePage from "./components/HomePage.jsx";
+import ImportScreen from "./components/ImportScreen.jsx";
 import {
   Panel,
   Modal,
@@ -56,7 +61,7 @@ export default function CsvMergeWorkbench({ storage }) {
     mq.addEventListener("change", update);
     return () => mq.removeEventListener("change", update);
   }, []);
-  const [home, setHome] = useState(true);
+  const page = useRoute();
   const [task, setTask] = useState("join");
   const [panel, setPanel] = useState(null);
   const [dialog, setDialog] = useState(null);
@@ -128,13 +133,20 @@ export default function CsvMergeWorkbench({ storage }) {
     if (id === "join" || id === "columns") setActive(null);
     else if (!source && !merged) setActive(files[0]?.id);
   }
-  function enter(next) {
-    setHome(false);
-    setActive(task === "explore" || task === "quality" ? next[0].id : null);
-    setPanel(task === "join" && next.length === 1 ? null : task);
+  function enter(next, tool = task) {
+    setActive(tool === "explore" || tool === "quality" ? next[0].id : null);
+    setPanel(tool === "join" && next.length === 1 ? null : tool);
     setColumn(0);
   }
-  async function upload(list, demo = false) {
+  // From the home page: a named tool opens on it, otherwise the workbench is as it was left.
+  function open(tool) {
+    if (tool) {
+      setTask(tool);
+      if (files.length) enter(files, tool);
+    }
+    go("app");
+  }
+  async function upload(list, demo = false, tool = task) {
     if (loadingFiles || !list.length) return;
     const { added, failed } = await csv.handleUpload(list);
     if (failed.length) {
@@ -143,8 +155,13 @@ export default function CsvMergeWorkbench({ storage }) {
     }
     if (!added.length) return;
     setSample(demo);
-    if (home) enter([...files, ...added]);
-    else choose("join");
+    if (files.length) choose("join");
+    else enter(added, tool);
+  }
+  async function trySample(tool = task) {
+    setTask(tool);
+    await upload(sampleFiles(), true, tool);
+    go("app");
   }
   function download() {
     if (!hasColumns || !join.ready) return setDialog("blocked");
@@ -157,10 +174,7 @@ export default function CsvMergeWorkbench({ storage }) {
     setActive(null);
     setPanel(null);
     close();
-    if (files.length === 1) {
-      setHome(true);
-      setSample(false);
-    }
+    if (files.length === 1) setSample(false);
   }
   const inspect = (i) => choose("explore", i);
   const toolbar = <Toolbar active={panel} choose={choose} />;
@@ -204,23 +218,26 @@ export default function CsvMergeWorkbench({ storage }) {
         hidden
         onChange={(e) => upload(e.target.files)}
       />
-      {home || !files.length ? (
-        <WorkspaceHome
+      {page === "home" ? (
+        <HomePage files={files} open={open} trySample={() => trySample("join")} busy={loadingFiles} />
+      ) : !files.length ? (
+        <ImportScreen
           task={task}
           choose={setTask}
-          resume={files.length ? () => enter(files) : null}
           upload={upload}
           pick={pick}
+          trySample={() => trySample()}
           busy={loadingFiles}
+          home={() => go("home")}
           help={() => setDialog("help")}
         />
       ) : (
         <main className="workspace">
           <header>
             <div className="row">
-              <Brand home={() => setHome(true)} />
+              <Brand home={() => go("home")} />
               <span className="sep" />
-              <Button variant="bare" className="back" onClick={() => setHome(true)}>
+              <Button variant="bare" className="back" onClick={() => go("home")}>
                 首頁
               </Button>
             </div>
