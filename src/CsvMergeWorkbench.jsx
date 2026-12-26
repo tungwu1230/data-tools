@@ -67,7 +67,7 @@ export default function CsvMergeWorkbench({ storage }) {
   const [dialog, setDialog] = useState(null);
   const [activeId, setActive] = useState(null);
   const [selectionId, setSelectionId] = useState(null);
-  const [column, setColumn] = useState(0);
+  const [column, setColumn] = useState(null); // null: Explore picks one worth a chart
   const [sample, setSample] = useState(false);
   const [importResult, setImportResult] = useState(null);
   const request = useSharedWorker();
@@ -127,7 +127,7 @@ export default function CsvMergeWorkbench({ storage }) {
   const pick = () => {
     if (!loadingFiles) fileInputRef.current.click();
   };
-  function choose(id, index = 0) {
+  function choose(id, index = null) {
     setColumn(index);
     setPanel(id);
     if (id === "join" || id === "columns") setActive(null);
@@ -136,7 +136,7 @@ export default function CsvMergeWorkbench({ storage }) {
   function enter(next, tool = task) {
     setActive(tool === "explore" || tool === "quality" ? next[0].id : null);
     setPanel(tool === "join" && next.length === 1 ? null : tool);
-    setColumn(0);
+    setColumn(null);
   }
   // From the home page: a named tool opens on it, otherwise the workbench is as it was left.
   function open(tool) {
@@ -291,7 +291,7 @@ export default function CsvMergeWorkbench({ storage }) {
                         files={analysis}
                         request={request}
                         initialFileId={target.id}
-                        initialColumn={target.headers[column]}
+                        initialColumn={target.headers[column] ?? null}
                       />
                     </div>
                   </Suspense>

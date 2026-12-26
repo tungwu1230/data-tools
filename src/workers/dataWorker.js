@@ -25,6 +25,7 @@ const handlers = {
   // A Blob crosses to the main thread without copying its contents.
   exportCsv: ({ mergeId }) => new Blob(["\uFEFF" + store.csv(mergeId)], { type: "text/csv;charset=utf-8;" }),
   exportTsv: ({ mergeId }) => store.tsv(mergeId),
+  suggestColumn: ({ fileId }) => store.suggestColumn(fileId),
   explore: (payload) => store.explore(payload),
 };
 

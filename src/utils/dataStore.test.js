@@ -102,4 +102,11 @@ describe("createDataStore", () => {
     expect(pair.sameFile).toBe(true);
     expect(pair.pairwise.kind).toBe("grouped");
   });
+
+  it("suggestColumn reads an uploaded file or the latest result, null once it is gone", () => {
+    const { store } = setup();
+    store.addFile("S", "s.csv", ["id", "level"], [["a", "1"], ["b", "1"], ["c", "1"], ["d", "2"]]);
+    expect(store.suggestColumn("S")).toBe("level");
+    expect(store.suggestColumn("result:99")).toBe(null);
+  });
 });

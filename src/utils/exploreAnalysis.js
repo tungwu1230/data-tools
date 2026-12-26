@@ -68,3 +68,37 @@ export function computeExploreAnalysis({ fileA, colA, typeA = "auto", fileB = nu
 
   return { distA, distB, comparing, sameFile, bothDiscreteNumeric, distCompare, pairwise };
 }
+
+const SUGGEST_ROWS = 5000;
+
+// Would this column's chart show a shape? Not for IDs (values that hardly
+// repeat), nor for bars that are all the same height or mostly lumped as 其他.
+function hasShape(dist, decimals) {
+  const { filled, uniqueCount, isDiscrete, discreteValues, topValues, otherCount = 0 } = dist;
+  // Measurements may differ on every row and still make a good histogram, but
+  // whole numbers that hardly repeat are more likely IDs.
+  if (isDiscrete === false) return decimals || uniqueCount <= filled * 0.95;
+  const bars = discreteValues || topValues;
+  return uniqueCount <= filled / 2 && otherCount <= filled / 2 && bars.some((b) => b.count !== bars[0].count);
+}
+
+// The column Explore Mode opens on when none was picked: the first one worth a
+// chart, otherwise the first with some repeated values, otherwise the first
+// with any value. Reads an even sample of rows, so wide files stay quick.
+export function suggestExploreColumn(file) {
+  if (!file) return null;
+  const step = Math.max(1, Math.ceil(file.rows.length / SUGGEST_ROWS));
+  const rows = step === 1 ? file.rows : file.rows.filter((_, i) => i % step === 0);
+  let repeating = null;
+  let filled = null;
+  for (const [i, header] of file.headers.entries()) {
+    const dist = buildColumnDistribution(rows, i);
+    if (!dist.filled) continue;
+    filled ??= header;
+    if (dist.uniqueCount < 2) continue;
+    const decimals = rows.some((r) => !Number.isInteger(Number(r[i] ?? 0)));
+    if (hasShape(dist, decimals)) return header;
+    if (dist.uniqueCount <= dist.filled * 0.9) repeating ??= header;
+  }
+  return repeating ?? filled ?? file.headers[0] ?? null;
+}
