@@ -313,7 +313,7 @@ export default function CsvMergeWorkbench({ storage }) {
         </main>
       )}
       {dialog && (
-        <Modal title={modalTitles[dialog]} wide={["batch", "report"].includes(dialog)} close={close}>
+        <Modal key={dialog} title={modalTitles[dialog]} wide={["batch", "report"].includes(dialog)} close={close}>
           <Suspense fallback="載入中…">
             {dialog === "help" && (
               <div className="stack">

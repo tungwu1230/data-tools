@@ -26,10 +26,11 @@ export default function WorkspaceSheet({
   const garbled = (source ? [source] : files).filter((f) => f.garbled);
   return (
     <section className="sheet">
-      <div className="tabs" ref={tabs}>
+      <div className="tabs" ref={tabs} role="group" aria-label="要檢視的資料">
         {[null, ...files].map((f) => (
           <Button
             key={f?.id || "result"}
+            aria-pressed={source === f}
             onClick={() => setSource(f)}
             className={"tab " + (source === f ? "active" : "")}
           >

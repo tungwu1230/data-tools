@@ -1,6 +1,8 @@
+import { useId } from "react";
 import { Activity, GitCompare, X, Info } from "lucide-react";
 import { useExploreMode } from "../hooks/useExploreMode.js";
 import { buildAxisTicks } from "../utils/distribution.js";
+import { keepFocus } from "../utils/keepFocus.js";
 import { Button, Select } from "./ui/index.js";
 
 function fmtNum(n) {
@@ -33,9 +35,10 @@ function DistChips({ dist }) {
   );
 }
 
-function TypePicker({ value, onChange }) {
+function TypePicker({ value, onChange, ...props }) {
   return (
     <Select
+      {...props}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       options={[
@@ -50,9 +53,11 @@ function TypePicker({ value, onChange }) {
 
 function Histogram({ histogram }) {
   const max = Math.max(1, ...histogram.map((b) => b.count));
+  const peak = histogram.find((b) => b.count === max);
+  const label = peak && `直方圖，最多的一組是 ${fmtNum(peak.binStart)} 到 ${fmtNum(peak.binEnd)}，${peak.count} 筆`;
   return (
     <div>
-      <div className="dist-chart">
+      <div className="dist-chart" role="img" aria-label={label}>
         {histogram.map((b, i) => (
           <div className="dist-bar-col" key={i}>
             <div
@@ -74,9 +79,11 @@ function Histogram({ histogram }) {
 function DiscreteBars({ values }) {
   // reduce, not a spread: a column forced to discrete can have tens of thousands of values
   const max = values.reduce((m, v) => (v.count > m ? v.count : m), 1);
+  const peak = values.find((v) => v.count === max);
+  const label = peak && `長條圖，共 ${values.length} 個值，最多的是 ${fmtNum(peak.value)}，${peak.count} 筆`;
   return (
     <div>
-      <div className="dist-chart">
+      <div className="dist-chart" role="img" aria-label={label}>
         {values.map((v) => (
           <div className="dist-bar-col" key={v.value}>
             <div
@@ -164,7 +171,7 @@ function ScatterChart({ points, correlation, labelX, labelY }) {
   const strength = correlation === null ? null : Math.abs(correlation) >= 0.7 ? "強" : Math.abs(correlation) >= 0.3 ? "中等" : "弱";
   return (
     <div className="scatter-wrap">
-      <svg className="scatter-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+      <svg className="scatter-svg" role="img" aria-label={`散佈圖，${labelX} 與 ${labelY}，共 ${points.length} 個點`} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
         <line x1={PAD} y1={H - PAD} x2={W - PAD} y2={H - PAD} className="bar-chart-axis" />
         <line x1={PAD} y1={PAD} x2={PAD} y2={H - PAD} className="bar-chart-axis" />
         {points.map((p, i) => (
@@ -189,7 +196,7 @@ function CrossTab({ table, labelA, labelB }) {
   const { catsA, catsB, matrix, maxCell, totalPairs } = table;
   if (totalPairs === 0) return <div className="empty-mini">沒有足夠的成對資料可比較。</div>;
   return (
-    <div className="quality-table-wrap">
+    <div className="quality-table-wrap" role="region" aria-label={`${labelA} × ${labelB}`} tabIndex={0}>
       <table className="quality-table">
         <thead>
           <tr>
@@ -203,15 +210,12 @@ function CrossTab({ table, labelA, labelB }) {
               <td className="crosstab-label">{a || "(空)"}</td>
               {catsB.map((b, j) => {
                 const count = matrix[i][j];
-                const alpha = maxCell > 0 ? count / maxCell : 0;
+                const alpha = maxCell > 0 ? (count / maxCell) * 0.6 : 0; // pale enough for dark text
                 return (
                   <td
                     key={b}
                     title={`${a} × ${b}：${count} 筆`}
-                    style={{
-                      background: `rgb(var(--color-primary-rgb) / ${alpha * 0.65})`,
-                      color: alpha > 0.55 ? "var(--color-text-inverse)" : "var(--color-text)",
-                    }}
+                    style={{ background: `rgb(var(--color-primary-rgb) / ${alpha})` }}
                   >
                     {count}
                   </td>
@@ -351,6 +355,8 @@ export default function ExploreMode({ files, request, initialFileId, initialColu
     view, clearCompare,
   } = useExploreMode(request, files, initialFileId, initialColumn);
 
+  const uid = useId();
+
   if (files.length === 0) {
     return <div className="empty">請先在「檔案與欄位」上傳至少一份 CSV，即可使用探索模式檢視欄位分佈。</div>;
   }
@@ -369,25 +375,25 @@ export default function ExploreMode({ files, request, initialFileId, initialColu
         <div className="explore-picker-row">
           <span className="explore-series-tag a">A</span>
           <div className="explore-picker">
-            <label>檔案</label>
-            <Select value={fileAId || ""} onChange={(e) => setFileAId(e.target.value)}>
+            <label htmlFor={uid + "fileA"}>檔案</label>
+            <Select id={uid + "fileA"} aria-label="A 的檔案" value={fileAId || ""} onChange={(e) => setFileAId(e.target.value)}>
               {files.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
             </Select>
           </div>
           <div className="explore-picker">
-            <label>欄位</label>
-            <Select value={colA || ""} onChange={(e) => setColA(e.target.value)}>
+            <label htmlFor={uid + "colA"}>欄位</label>
+            <Select id={uid + "colA"} aria-label="A 的欄位" value={colA || ""} onChange={(e) => setColA(e.target.value)}>
               <option value="">選擇欄位…</option>
               {fileA?.headers.map((h) => <option key={h} value={h}>{h}</option>)}
             </Select>
           </div>
           <div className="explore-picker explore-type-picker">
-            <label>視為</label>
-            <TypePicker value={typeA} onChange={setTypeA} />
+            <label htmlFor={uid + "typeA"}>視為</label>
+            <TypePicker id={uid + "typeA"} aria-label="A 視為" value={typeA} onChange={setTypeA} />
           </div>
 
           {!fileBId ? (
-            <Button variant="ghost" size="sm" onClick={() => setFileBId(fileAId)} disabled={!colA}>
+            <Button variant="ghost" size="sm" id={uid + "compare"} onClick={() => keepFocus(() => setFileBId(fileAId), uid + "colB")} disabled={!colA}>
               <GitCompare size={13} />
               <span>加入第二個欄位比較</span>
             </Button>
@@ -395,23 +401,23 @@ export default function ExploreMode({ files, request, initialFileId, initialColu
             <>
               <span className="explore-series-tag b">B</span>
               <div className="explore-picker">
-                <label>檔案</label>
-                <Select value={fileBId || ""} onChange={(e) => setFileBId(e.target.value)}>
+                <label htmlFor={uid + "fileB"}>檔案</label>
+                <Select id={uid + "fileB"} aria-label="B 的檔案" value={fileBId || ""} onChange={(e) => setFileBId(e.target.value)}>
                   {files.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
                 </Select>
               </div>
               <div className="explore-picker">
-                <label>欄位</label>
-                <Select value={colB || ""} onChange={(e) => setColB(e.target.value)}>
+                <label htmlFor={uid + "colB"}>欄位</label>
+                <Select id={uid + "colB"} aria-label="B 的欄位" value={colB || ""} onChange={(e) => setColB(e.target.value)}>
                   <option value="">選擇欄位…</option>
                   {fileB?.headers.map((h) => <option key={h} value={h}>{h}</option>)}
                 </Select>
               </div>
               <div className="explore-picker explore-type-picker">
-                <label>視為</label>
-                <TypePicker value={typeB} onChange={setTypeB} />
+                <label htmlFor={uid + "typeB"}>視為</label>
+                <TypePicker id={uid + "typeB"} aria-label="B 視為" value={typeB} onChange={setTypeB} />
               </div>
-              <Button variant="ghost" size="sm" onClick={clearCompare} title="取消比較">
+              <Button variant="ghost" size="sm" onClick={() => keepFocus(clearCompare, uid + "compare")} title="取消比較">
                 <X size={13} />
                 <span>取消比較</span>
               </Button>

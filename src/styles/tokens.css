@@ -20,6 +20,8 @@
   --color-drop-active-bg: #e2f2e6;
   --color-track-bg: #e6eeea;
 
+  /* Text colours need 4.5:1 and the focus ring 3:1 on every background they
+   * sit on; contrast.test.js lists the pairs in use. */
   /* ── Neutrals ────────────────────────────────────────────── */
   --color-bg: #f8f9f6;
   --color-surface: #ffffff;
@@ -27,9 +29,9 @@
   --color-row-hover: #f3f8f4;
   --color-text: #172f2b;
   --color-text-secondary: #53665e;
-  --color-text-subtle: #63756d;
-  --color-text-muted: #64766f;
-  --color-text-faint: #7b8d84;
+  --color-text-subtle: #5b6d65;
+  --color-text-muted: #5c6e66;
+  --color-text-faint: #60726a; /* on white and the palest tints; not on --color-track-bg */
   --color-text-inverse: #ffffff;
   --color-icon-muted: #638c7d;
   --color-border: #dce3de;
@@ -37,7 +39,8 @@
   --color-border-strong: #cbd6ce;
   --color-border-hover: #a6bdb0;
   --color-border-dashed: #aabdb1;
-  --color-focus-ring: #70bdab;
+  --color-focus-ring: #2a8a72;
+  --color-focus-ring-inverse: #ffffff; /* on --color-primary */
 
   /* ── Status ──────────────────────────────────────────────── */
   --color-warning-bg: #fff5df;
@@ -91,7 +94,6 @@
   --shadow-panel: 0 2px 6px #172f2b04;
   --shadow-dialog: 0 16px 80px #112b2440;
   --shadow-drag: 0 8px 20px #112b242e;
-  --shadow-modal: 0 16px 36px #112b2429;
 
   /* ── Typography ──────────────────────────────────────────── */
   --font-sans: Inter, Arial, "PingFang TC", "Noto Sans CJK TC", sans-serif;
