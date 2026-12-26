@@ -1,4 +1,4 @@
-import { useState, useCallback, memo } from "react";
+import { useState, useCallback, useId, memo } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -17,6 +17,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, RotateCcw, Filter, Bookmark, Search, X } from "lucide-react";
 import { useVirtualScroll } from "../hooks/useVirtualScroll.js";
+import { keepFocus } from "../utils/keepFocus.js";
 import { Button, Checkbox, Input, Select } from "./ui/index.js";
 
 // row slot height for the virtualized table body below — keep in sync with
@@ -33,6 +34,7 @@ const SortableRow = memo(function SortableRow({ oc, isSelected, onToggleSelect, 
     transition,
     isDragging,
   } = useSortable({ id: oc.id });
+  const checkId = useId();
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -44,26 +46,43 @@ const SortableRow = memo(function SortableRow({ oc, isSelected, onToggleSelect, 
   return (
     <tr ref={setNodeRef} style={style} className={isDragging ? "is-dragging" : ""}>
       <td className="center">
-        <Checkbox checked={isSelected} onChange={() => onToggleSelect(oc.id)} />
+        <Checkbox id={checkId} checked={isSelected} onChange={() => onToggleSelect(oc.id)} />
       </td>
       <td className="center">
         <button
           className="drag-handle-btn"
           title="按住拖拉以調整欄位順序"
           {...attributes}
+          aria-label={"調整 " + (oc.outputName || oc.column) + " 的順序"}
+          aria-roledescription="可排序欄位"
           {...listeners}
           type="button"
         >
           <GripVertical size={14} />
         </button>
       </td>
-      <td className="out-src-file">{oc.fileName}</td>
-      <td className="out-src-col">{oc.column}</td>
+      <td className="out-src-file">
+        <label htmlFor={checkId}>{oc.fileName}</label>
+      </td>
+      <td className="out-src-col">
+        <label htmlFor={checkId}>{oc.column}</label>
+      </td>
       <td>
-        <Input className="out-name-input" value={oc.outputName} onChange={(e) => onRename(oc.id, e.target.value)} />
+        <Input
+          className="out-name-input"
+          aria-label={"輸出欄名 " + oc.column}
+          value={oc.outputName}
+          onChange={(e) => onRename(oc.id, e.target.value)}
+        />
       </td>
       <td className="center">
-        <Button variant="ghost" size="sm" title="還原成原始欄位名稱" onClick={() => onResetName(oc.id)}>
+        <Button
+          variant="ghost"
+          size="sm"
+          title="還原成原始欄位名稱"
+          aria-label={"還原 " + oc.column + " 的名稱"}
+          onClick={() => onResetName(oc.id)}
+        >
           <RotateCcw size={11} />
           <span>還原</span>
         </Button>
@@ -85,6 +104,7 @@ function StepOutput(props) {
   const [collectionFilter, setCollectionFilter] = useState("all");
   const [searchText, setSearchText] = useState("");
   const [activeId, setActiveId] = useState(null);
+  const uid = useId();
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -127,11 +147,12 @@ function StepOutput(props) {
     }
   };
 
-  const resetFilters = () => {
-    setFileFilter("all");
-    setCollectionFilter("all");
-    setSearchText("");
-  };
+  const resetFilters = () =>
+    keepFocus(() => {
+      setFileFilter("all");
+      setCollectionFilter("all");
+      setSearchText("");
+    }, uid + "search");
 
   const handleDragStart = useCallback((event) => setActiveId(event.active.id), []);
 
@@ -144,6 +165,24 @@ function StepOutput(props) {
   }, [reorderOutputCols]);
 
   const handleDragCancel = useCallback(() => setActiveId(null), []);
+
+  // What screen readers hear while a row is moved with the keyboard.
+  const nameOf = (id) => {
+    const oc = outputCols.find((c) => c.id === id);
+    return oc ? oc.outputName || oc.column : "";
+  };
+  const placeOf = (id) => `第 ${displayCols.findIndex((oc) => oc.id === id) + 1} 列，共 ${displayCols.length} 列`;
+  const accessibility = {
+    screenReaderInstructions: {
+      draggable: "按空白鍵拿起欄位，用上下方向鍵移動，再按空白鍵放下，按 Esc 取消。",
+    },
+    announcements: {
+      onDragStart: ({ active }) => `拿起 ${nameOf(active.id)}，目前在${placeOf(active.id)}。`,
+      onDragOver: ({ active, over }) => over && `${nameOf(active.id)} 移到${placeOf(over.id)}。`,
+      onDragEnd: ({ active, over }) => `已放下 ${nameOf(active.id)}${over ? `，在${placeOf(over.id)}` : ""}。`,
+      onDragCancel: ({ active }) => `已取消，${nameOf(active.id)} 回到原來的位置。`,
+    },
+  };
 
   const activeCol = activeId ? outputCols.find((oc) => oc.id === activeId) : null;
 
@@ -180,10 +219,10 @@ function StepOutput(props) {
           <span>還原已勾選欄位名稱</span>
         </Button>
         <div className="divider" />
-        <span className="out-toolbar-label">前綴</span>
-        <Input value={prefixVal} onChange={(e) => setPrefixVal(e.target.value)} placeholder="例如 a_" />
-        <span className="out-toolbar-label">後綴</span>
-        <Input value={suffixVal} onChange={(e) => setSuffixVal(e.target.value)} placeholder="例如 _old" />
+        <label className="out-toolbar-label" htmlFor={uid + "prefix"}>前綴</label>
+        <Input id={uid + "prefix"} value={prefixVal} onChange={(e) => setPrefixVal(e.target.value)} placeholder="例如 a_" />
+        <label className="out-toolbar-label" htmlFor={uid + "suffix"}>後綴</label>
+        <Input id={uid + "suffix"} value={suffixVal} onChange={(e) => setSuffixVal(e.target.value)} placeholder="例如 _old" />
         <Button variant="primary" size="sm" onClick={applyPrefixSuffix}>套用到已勾選欄位</Button>
         <span className="out-toolbar-count">
           已勾選 {selectedOutIds.size} / {outputCols.length}
@@ -193,8 +232,8 @@ function StepOutput(props) {
       <div className="out-filter-bar">
         <div className="filter-item">
           <Filter size={13} className="icon-accent" />
-          <label>從來源過濾：</label>
-          <Select value={fileFilter} onChange={(e) => setFileFilter(e.target.value)}>
+          <label htmlFor={uid + "file"}>從來源過濾：</label>
+          <Select id={uid + "file"} value={fileFilter} onChange={(e) => setFileFilter(e.target.value)}>
             <option value="all">全部來源檔案 ({files?.length || 0})</option>
             {files?.map((f) => (
               <option key={f.id} value={f.id}>{f.name}</option>
@@ -204,8 +243,8 @@ function StepOutput(props) {
 
         <div className="filter-item">
           <Bookmark size={13} className="icon-accent" />
-          <label>從集合過濾：</label>
-          <Select value={collectionFilter} onChange={(e) => setCollectionFilter(e.target.value)}>
+          <label htmlFor={uid + "set"}>從集合過濾：</label>
+          <Select id={uid + "set"} value={collectionFilter} onChange={(e) => setCollectionFilter(e.target.value)}>
             <option value="all">全部集合 ({collections?.length || 0})</option>
             {collections?.map((c) => (
               <option key={c.id} value={c.id}>{c.name} ({c.columns.length} 欄)</option>
@@ -216,6 +255,8 @@ function StepOutput(props) {
         <div className="filter-item search-item">
           <Search size={13} className="icon-faint" />
           <Input
+            id={uid + "search"}
+            aria-label="搜尋來源、原始或輸出欄位"
             placeholder="搜尋來源 / 原始 / 輸出欄位…"
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
@@ -250,6 +291,7 @@ function StepOutput(props) {
 
       <DndContext
         sensors={sensors}
+        accessibility={accessibility}
         collisionDetection={closestCenter}
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
@@ -261,6 +303,7 @@ function StepOutput(props) {
               <tr>
                 <th className="center" style={{ width: 32 }}>
                   <Checkbox
+                    aria-label="勾選目前顯示的所有欄位"
                     checked={allDisplayedSelected}
                     onChange={handleHeaderCheckboxChange}
                     disabled={displayCols.length === 0}

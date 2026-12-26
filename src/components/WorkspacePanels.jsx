@@ -1,16 +1,24 @@
 import { ArrowUp, ArrowDown, ArrowRight, X, Folder, SlidersHorizontal } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
+import { keepFocus } from "../utils/keepFocus.js";
 import { Button, Checkbox, Input, Select } from "./ui/index.js";
 
 export function Modal({ title, close, children, wide = false }) {
   const ref = useRef(null);
-  useEffect(() => {
+  // layout effect: close() only gives focus back while the dialog is still in the page
+  useLayoutEffect(() => {
     const d = ref.current;
     d.showModal();
     return () => d.close();
   }, []);
   return (
-    <dialog ref={ref} aria-label={title} onCancel={close} className={"dialog " + (wide ? "wide" : "")}>
+    <dialog
+      ref={ref}
+      aria-label={title}
+      // React also passes on the cancel of a dialog opened inside this one
+      onCancel={(e) => e.target === e.currentTarget && close()}
+      className={"dialog " + (wide ? "wide" : "")}
+    >
       <div className="spread">
         <h2>{title}</h2>
         <Button variant="bare" aria-label="關閉" onClick={close}>
@@ -22,10 +30,22 @@ export function Modal({ title, close, children, wide = false }) {
   );
 }
 export function Panel({ title, mobile, children, close, action }) {
+  const panel = useRef(null);
+  // The panel comes after the whole table, so go straight to it when it opens
+  // and back to the button that opened it afterwards. On phones Modal does this.
+  useLayoutEffect(() => {
+    if (mobile) return;
+    const aside = panel.current;
+    const opener = document.activeElement;
+    aside.querySelector("h2").focus({ preventScroll: true });
+    return () => {
+      if (aside.contains(document.activeElement)) opener?.focus({ preventScroll: true });
+    };
+  }, [mobile]);
   const content = (
-    <aside className="drawer" aria-label={title}>
+    <aside className="drawer" aria-label={title} ref={panel}>
       <div className="title spread">
-        <h2>{title}</h2>
+        <h2 tabIndex={-1}>{title}</h2>
         <Button variant="bare" aria-label="關閉面板" onClick={close}>
           <X />
         </Button>
@@ -110,7 +130,7 @@ export function JoinPanel({ csv, join, merged }) {
       </label>
       <hr />
       <h3>如何保留資料列？</h3>
-      <div className="choices">
+      <div className="choices" role="group" aria-label="如何保留資料列">
         {joinTypes.map(([id, label]) => (
           <Button
             key={id}
@@ -175,6 +195,8 @@ export function JoinPanel({ csv, join, merged }) {
 
 export function ColumnsPanel({ files, selection, output, advanced }) {
   const [query, setQuery] = useState("");
+  const [moved, setMoved] = useState("");
+  const uid = useId();
   const { outputCols: cols, keys, reorderOutputCols: move, renameOutputCol: rename } = output;
   const indices = new Map(cols.map((c, i) => [c.id, i]));
   const hidden = files.flatMap((f) =>
@@ -197,6 +219,11 @@ export function ColumnsPanel({ files, selection, output, advanced }) {
       checked,
     );
   const undo = selection.bulkUndo;
+  const shift = (c, i, by) => {
+    if (!cols[i + by]) return;
+    move(c.id, cols[i + by].id);
+    setMoved(`${c.outputName || c.column} 移到第 ${i + by + 1} 欄`);
+  };
   return (
     <>
       <div className="row wrap">
@@ -211,6 +238,8 @@ export function ColumnsPanel({ files, selection, output, advanced }) {
       </div>
       <Input
         type="search"
+        id={uid + "search"}
+        aria-label="搜尋來源或欄位名稱"
         placeholder="搜尋來源或欄位名稱"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
@@ -231,33 +260,39 @@ export function ColumnsPanel({ files, selection, output, advanced }) {
       {undo && (
         <div className="note spread" role="status">
           已{undo.checked ? "勾選" : "取消勾選"} {undo.count} 欄
-          <Button variant="text" onClick={undo.run}>
+          <Button variant="text" onClick={() => keepFocus(undo.run, uid + "search")}>
             復原
           </Button>
         </div>
       )}
       <small>取消勾選不影響比對。重名欄位可在這裡改名。</small>
+      <div className="sr-only" role="status">
+        {moved}
+      </div>
       <div>
-        {rows.map((c) => {
+        {rows.map((c, n) => {
           const i = indices.get(c.id);
+          const name = c.outputName || c.column;
           return (
             <div className="fields row" key={c.id}>
               <Checkbox
-                aria-label={"選取 " + c.column}
+                id={uid + n}
                 checked={i !== undefined}
                 onChange={() =>
                   selection.setColumns(output.linkedColumns(c.fileId, c.column), i === undefined)
                 }
               />
               <div className="grow">
-                <div className="clip muted mini">
-                  {c.fileName} · {c.column}
-                </div>
-                {c.foldedKeys?.map((k) => (
-                  <div className="clip muted mini" key={k.fileId}>
-                    ＋ {k.fileName} · {k.column}
+                <label htmlFor={uid + n}>
+                  <div className="clip muted mini">
+                    {c.fileName} · {c.column}
                   </div>
-                ))}
+                  {c.foldedKeys?.map((k) => (
+                    <div className="clip muted mini" key={k.fileId}>
+                      ＋ {k.fileName} · {k.column}
+                    </div>
+                  ))}
+                </label>
                 {i !== undefined && (
                   <Input
                     aria-label={"輸出欄名 " + c.column}
@@ -268,13 +303,14 @@ export function ColumnsPanel({ files, selection, output, advanced }) {
               </div>
               {i !== undefined && (
                 <>
-                  <Button disabled={!i} aria-label="上移" onClick={() => move(c.id, cols[i - 1].id)}>
+                  {/* aria-disabled, not disabled: a disabled button would lose focus at either end */}
+                  <Button aria-disabled={!i} aria-label={"上移 " + name} onClick={() => shift(c, i, -1)}>
                     <ArrowUp />
                   </Button>
                   <Button
-                    disabled={i === cols.length - 1}
-                    aria-label="下移"
-                    onClick={() => move(c.id, cols[i + 1].id)}
+                    aria-disabled={i === cols.length - 1}
+                    aria-label={"下移 " + name}
+                    onClick={() => shift(c, i, 1)}
                   >
                     <ArrowDown />
                   </Button>

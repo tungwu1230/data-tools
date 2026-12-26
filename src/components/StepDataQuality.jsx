@@ -51,7 +51,7 @@ export default function StepDataQuality({ merged, baseFile, files = [], exportCs
             title="複製全部資料為 TSV 格式（可直接貼至 Excel / Google Sheets）"
           >
             {copied ? <Check size={14} className="icon-accent" /> : <Copy size={14} />}
-            <span>{copied ? "已複製至剪貼簿！" : "複製資料 (TSV)"}</span>
+            <span aria-live="polite">{copied ? "已複製至剪貼簿！" : "複製資料 (TSV)"}</span>
           </Button>
           <Button variant="primary" size="sm" onClick={exportCsv} disabled={exporting || merged.total === 0}>
             <Download size={14} />
@@ -116,6 +116,7 @@ export default function StepDataQuality({ merged, baseFile, files = [], exportCs
             <Search size={14} className="search-icon" />
             <Input
               className="panel-search-input"
+              aria-label="搜尋欄位或來源檔名"
               placeholder="搜尋欄位或來源檔名…"
               value={searchFilter}
               onChange={(e) => setSearchFilter(e.target.value)}
@@ -123,7 +124,7 @@ export default function StepDataQuality({ merged, baseFile, files = [], exportCs
           </div>
         </div>
 
-        <div className="quality-table-wrap">
+        <div className="quality-table-wrap" role="region" aria-label="各欄位品質明細" tabIndex={0}>
           <table className="quality-table">
             <thead>
               <tr>
