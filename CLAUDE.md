@@ -18,7 +18,7 @@ There is no linter or type checker configured in this project. The Vitest suite 
 ## Checks on a pull request
 
 - `check-pr.yml` runs the tests and the build on every pull request.
-- `check-screens.yml` runs `test:screens` when the change can affect the app (see its `paths`). Besides following the main flows, every `look()` in `e2e/app.spec.js` takes a picture and measures the layout: cut-off or covered controls, text spilling out of buttons, anything running off the screen.
+- `check-screens.yml` runs `test:screens` when the change can affect the app (see its `paths`). Besides following the main flows, every `look()` in `e2e/app.spec.js` takes a picture and measures the layout: cut-off or covered controls, text spilling out of buttons, anything running off the screen, text inside a drawing that ends up under 10px.
 - A passing check doesn't mean the screens look right. **Look at the pictures before asking for a merge**, and add a `look()` for a new screen or dialog. They are kept for a day as the run's `screenshots` artifact. Where artifacts can't be downloaded, take them from the job's log:
 
   ```

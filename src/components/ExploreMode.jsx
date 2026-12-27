@@ -1,7 +1,6 @@
 import { useId } from "react";
 import { Activity, GitCompare, X, Info } from "lucide-react";
 import { useExploreMode } from "../hooks/useExploreMode.js";
-import { buildAxisTicks } from "../utils/distribution.js";
 import { keepFocus } from "../utils/keepFocus.js";
 import { Button, Select } from "./ui/index.js";
 
@@ -105,27 +104,40 @@ function DiscreteBars({ values }) {
   );
 }
 
+// One horizontal bar. `from` and `size` are shares of the track (0 to 1).
+function BarRow({ label, text, kind = "", from = 0, size, title }) {
+  return (
+    <div className="cat-bar-row" title={title}>
+      <span className={"cat-bar-label " + (kind === "other" ? "faint-text" : "")} title={label || undefined}>
+        {label}
+      </span>
+      <div className="cat-bar-track">
+        <div className={"cat-bar-fill " + kind} style={{ marginLeft: `${from * 100}%`, width: `${size * 100}%` }} />
+      </div>
+      <span className="cat-bar-count">{text}</span>
+    </div>
+  );
+}
+
 function CategoryBars({ topValues, otherCount, otherPct }) {
   const max = Math.max(1, ...topValues.map((t) => t.count), otherCount);
   return (
     <div>
       {topValues.map((t) => (
-        <div className="cat-bar-row" key={t.value}>
-          <span className="cat-bar-label" title={t.value}>{t.value || "(空)"}</span>
-          <div className="cat-bar-track">
-            <div className="cat-bar-fill" style={{ width: `${(t.count / max) * 100}%` }} />
-          </div>
-          <span className="cat-bar-count">{t.count.toLocaleString()}（{t.pct}%）</span>
-        </div>
+        <BarRow
+          key={t.value}
+          label={t.value || "(空)"}
+          size={t.count / max}
+          text={`${t.count.toLocaleString()}（${t.pct}%）`}
+        />
       ))}
       {otherCount > 0 && (
-        <div className="cat-bar-row">
-          <span className="cat-bar-label faint-text">其他</span>
-          <div className="cat-bar-track">
-            <div className="cat-bar-fill other" style={{ width: `${(otherCount / max) * 100}%` }} />
-          </div>
-          <span className="cat-bar-count">{otherCount.toLocaleString()}（{otherPct}%）</span>
-        </div>
+        <BarRow
+          label="其他"
+          kind="other"
+          size={otherCount / max}
+          text={`${otherCount.toLocaleString()}（${otherPct}%）`}
+        />
       )}
     </div>
   );
@@ -172,8 +184,8 @@ function ScatterChart({ points, correlation, labelX, labelY }) {
   return (
     <div className="scatter-wrap">
       <svg className="scatter-svg" role="img" aria-label={`散佈圖，${labelX} 與 ${labelY}，共 ${points.length} 個點`} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
-        <line x1={PAD} y1={H - PAD} x2={W - PAD} y2={H - PAD} className="bar-chart-axis" />
-        <line x1={PAD} y1={PAD} x2={PAD} y2={H - PAD} className="bar-chart-axis" />
+        <line x1={PAD} y1={H - PAD} x2={W - PAD} y2={H - PAD} className="scatter-axis" />
+        <line x1={PAD} y1={PAD} x2={PAD} y2={H - PAD} className="scatter-axis" />
         {points.map((p, i) => (
           <circle key={i} className="scatter-point" cx={sx(p.x)} cy={sy(p.y)} r="4">
             <title>{`${labelX}: ${fmtNum(p.x)} / ${labelY}: ${fmtNum(p.y)}`}</title>
@@ -229,63 +241,25 @@ function CrossTab({ table, labelA, labelB }) {
   );
 }
 
-// Shared y-axis scaffold (gridlines + tick labels + baseline) for GroupedStats
-// and DistCompareChart — both are bar charts over the same buildAxisTicks() output.
-function ChartYAxis({ ticks, yFor, padL, right, baseY }) {
-  return (
-    <>
-      {ticks.map((t) => (
-        <g key={t}>
-          <line x1={padL} y1={yFor(t)} x2={right} y2={yFor(t)} className="bar-chart-grid" />
-          <text x={padL - 8} y={yFor(t)} textAnchor="end" dominantBaseline="middle" className="bar-chart-tick">
-            {fmtNum(t)}
-          </text>
-        </g>
-      ))}
-      <line x1={padL} y1={baseY} x2={right} y2={baseY} className="bar-chart-axis" />
-    </>
-  );
-}
-
 function GroupedStats({ groups, catLabel, numLabel }) {
   if (groups.length === 0) return <div className="empty-mini">沒有足夠的成對資料可比較。</div>;
 
-  const W = 640, H = 300, PAD_L = 46, PAD_R = 16, PAD_T = 20, PAD_B = 56;
-  const plotW = W - PAD_L - PAD_R;
-  const plotH = H - PAD_T - PAD_B;
-  // Scale by magnitude (not raw value) so a negative average still gets a
-  // proportional bar — drawn downward from the baseline instead of being
-  // clamped to a 1px sliver above it.
-  const { ticks, niceMax } = buildAxisTicks(Math.max(...groups.map((g) => Math.abs(g.avg)), 0));
-  const yFor = (v) => PAD_T + plotH - (v / niceMax) * plotH;
-  const slotW = plotW / groups.length;
-  const barW = Math.min(56, slotW * 0.55);
-  const baseY = PAD_T + plotH;
-
+  // Bars start at zero, which moves away from the left edge when an average is negative.
+  const averages = groups.map((g) => g.avg);
+  const low = Math.min(0, ...averages);
+  const span = Math.max(0, ...averages) - low || 1;
   return (
-    <div className="bar-chart-wrap">
-      <svg className="bar-chart-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet">
-        <ChartYAxis ticks={ticks} yFor={yFor} padL={PAD_L} right={W - PAD_R} baseY={baseY} />
-        {groups.map((g, i) => {
-          const cx = PAD_L + slotW * i + slotW / 2;
-          const negative = g.avg < 0;
-          const barH = niceMax > 0 ? (Math.abs(g.avg) / niceMax) * plotH : 0;
-          const barY = negative ? baseY : baseY - barH;
-          const valueY = negative ? barY + Math.max(barH, 1) + 12 : barY - 6;
-          const labelY = baseY + 16;
-          return (
-            <g key={g.category}>
-              <rect x={cx - barW / 2} y={barY} width={barW} height={Math.max(barH, 1)} className="bar-chart-bar">
-                <title>{`${g.category}：${numLabel} 平均 ${fmtNum(g.avg)}（${g.count.toLocaleString()} 筆，範圍 ${fmtNum(g.min)} ~ ${fmtNum(g.max)}）`}</title>
-              </rect>
-              <text x={cx} y={valueY} textAnchor="middle" className="bar-chart-value">{fmtNum(g.avg)}</text>
-              <text x={cx} y={labelY} textAnchor="end" className="bar-chart-xlabel" transform={`rotate(-30 ${cx} ${labelY})`}>
-                {g.category}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
+    <div>
+      {groups.map((g) => (
+        <BarRow
+          key={g.category}
+          label={g.category}
+          from={(Math.min(g.avg, 0) - low) / span}
+          size={Math.abs(g.avg) / span}
+          text={fmtNum(g.avg)}
+          title={`${g.category}：${numLabel} 平均 ${fmtNum(g.avg)}（${g.count.toLocaleString()} 筆，範圍 ${fmtNum(g.min)} ~ ${fmtNum(g.max)}）`}
+        />
+      ))}
       <div className="bar-chart-caption">{catLabel} 各類別的 {numLabel} 平均</div>
     </div>
   );
@@ -294,56 +268,29 @@ function GroupedStats({ groups, catLabel, numLabel }) {
 function DistCompareChart({ data, labelA, labelB }) {
   if (data.length === 0) return <div className="empty-mini">沒有足夠的資料可比較。</div>;
 
-  const W = 640, H = 320, PAD_L = 46, PAD_R = 16, PAD_T = 20, PAD_B = 56;
-  const plotW = W - PAD_L - PAD_R;
-  const plotH = H - PAD_T - PAD_B;
-  const { ticks, niceMax } = buildAxisTicks(data.reduce((m, d) => Math.max(m, d.aCount, d.bCount), 0));
-  const yFor = (v) => PAD_T + plotH - (v / niceMax) * plotH;
-  const baseY = PAD_T + plotH;
-  const slotW = plotW / data.length;
-  const groupW = Math.min(70, slotW * 0.7);
-  const barW = groupW / 2 - 2;
-
+  const max = data.reduce((m, d) => Math.max(m, d.aCount, d.bCount), 1);
   return (
-    <div className="bar-chart-wrap">
+    <div>
       <div className="bar-chart-legend">
         <span className="bar-chart-legend-item"><span className="bar-chart-swatch a" />{labelA}</span>
         <span className="bar-chart-legend-item"><span className="bar-chart-swatch b" />{labelB}</span>
       </div>
-      <svg className="bar-chart-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet">
-        <ChartYAxis ticks={ticks} yFor={yFor} padL={PAD_L} right={W - PAD_R} baseY={baseY} />
-        {data.map((d, i) => {
-          const groupCx = PAD_L + slotW * i + slotW / 2;
-          const aH = niceMax > 0 ? (d.aCount / niceMax) * plotH : 0;
-          const bH = niceMax > 0 ? (d.bCount / niceMax) * plotH : 0;
-          const aX = groupCx - groupW / 2;
-          const bX = groupCx + 2;
-          const labelY = baseY + 16;
-          return (
-            <g key={d.label}>
-              {d.aCount > 0 && (
-                <>
-                  <rect x={aX} y={baseY - aH} width={barW} height={Math.max(aH, 1)} className="bar-chart-bar a">
-                    <title>{`${labelA} · ${d.label}：${d.aCount.toLocaleString()} 筆`}</title>
-                  </rect>
-                  <text x={aX + barW / 2} y={baseY - aH - 6} textAnchor="middle" className="bar-chart-value">{d.aCount}</text>
-                </>
-              )}
-              {d.bCount > 0 && (
-                <>
-                  <rect x={bX} y={baseY - bH} width={barW} height={Math.max(bH, 1)} className="bar-chart-bar b">
-                    <title>{`${labelB} · ${d.label}：${d.bCount.toLocaleString()} 筆`}</title>
-                  </rect>
-                  <text x={bX + barW / 2} y={baseY - bH - 6} textAnchor="middle" className="bar-chart-value">{d.bCount}</text>
-                </>
-              )}
-              <text x={groupCx} y={labelY} textAnchor="end" className="bar-chart-xlabel" transform={`rotate(-30 ${groupCx} ${labelY})`}>
-                {d.label}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
+      {data.map((d) => (
+        <div className="cat-bar-pair" key={d.label}>
+          <BarRow
+            label={d.label}
+            size={d.aCount / max}
+            text={`${d.aCount.toLocaleString()} 筆`}
+            title={`${labelA} · ${d.label}：${d.aCount.toLocaleString()} 筆`}
+          />
+          <BarRow
+            kind="b"
+            size={d.bCount / max}
+            text={`${d.bCount.toLocaleString()} 筆`}
+            title={`${labelB} · ${d.label}：${d.bCount.toLocaleString()} 筆`}
+          />
+        </div>
+      ))}
     </div>
   );
 }

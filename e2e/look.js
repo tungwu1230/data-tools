@@ -34,7 +34,8 @@ export async function look(page, name, part) {
 }
 
 // Faults on the screen as it is now: things cut off or running off the screen,
-// buttons whose text spills out, and controls covered by something else.
+// buttons whose text spills out, controls covered by something else, and text
+// too small to read (charts shrink theirs along with the drawing).
 // Looks only at the top dialog while one is open.
 export function layoutFaults(page) {
   return page.evaluate(() => {
@@ -45,7 +46,7 @@ export function layoutFaults(page) {
     const screen = { left: 0, top: 0, right: document.documentElement.clientWidth, bottom: innerHeight };
     const faults = new Set();
     const name = (el) =>
-      `${el.tagName.toLowerCase()} "${(el.ariaLabel || el.innerText || el.value || el.className).trim().slice(0, 24)}"`;
+      `${el.tagName.toLowerCase()} "${(el.ariaLabel || el.textContent || el.value || el.getAttribute("class") || "").trim().slice(0, 24)}"`;
 
     // what can be seen of an element, and which ways scrolling can show the rest
     function view(el) {
@@ -68,6 +69,11 @@ export function layoutFaults(page) {
       return { box, seen, scroll, width: seen.right - seen.left, height: seen.bottom - seen.top };
     }
 
+    for (const el of root.querySelectorAll("svg text")) {
+      const { a, b } = el.getScreenCTM();
+      const size = parseFloat(getComputedStyle(el).fontSize) * Math.hypot(a, b);
+      if (size < 10) faults.add(`${name(el)} is only ${size.toFixed(1)}px high`);
+    }
     for (const el of root.querySelectorAll(controls + ", h1, h2, h3, p, small, b, strong, .tag")) {
       const { box, seen, scroll, width, height } = view(el);
       if (!box.width || !box.height || !el.checkVisibility() || el.closest(".sr-only")) continue;
@@ -84,11 +90,10 @@ export function layoutFaults(page) {
   });
 }
 
-// Controls whose focus ring is drawn over their own text. The ones that match a
-// selector in `known` are reported as that selector.
-export async function ringOverText(page, known = []) {
+// Controls whose focus ring is drawn over their own text.
+export async function ringOverText(page) {
   await page.keyboard.press("Tab"); // the ring only shows for keyboard use
-  return page.evaluate((known) => {
+  return page.evaluate(() => {
     const found = new Set();
     for (const el of document.querySelectorAll("button, a[href], input, select, textarea, summary, [tabindex='0']")) {
       el.focus();
@@ -104,10 +109,9 @@ export async function ringOverText(page, known = []) {
         const holder = texts.currentNode.parentElement.getBoundingClientRect(); // long names end in …
         const left = Math.max(text.left, holder.left);
         const right = Math.min(text.right, holder.right);
-        if (left < box.left + inside - 0.5 || right > box.right - inside + 0.5)
-          found.add(known.find((s) => el.matches(s)) || el.innerText);
+        if (left < box.left + inside - 0.5 || right > box.right - inside + 0.5) found.add(el.innerText);
       }
     }
     return [...found];
-  }, known);
+  });
 }

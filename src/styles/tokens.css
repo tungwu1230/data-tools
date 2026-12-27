@@ -58,7 +58,6 @@
   /* ── Charts & data types ───────────────────────────────── */
   --color-primary-rgb: 8 99 79; /* --color-primary as RGB, for heat-map alpha */
   --color-series-b: #7c3aed; /* second series in explore-mode comparisons */
-  --color-series-b-hover: #6d28d9;
   --color-series-b-bg: #f3e8ff;
   --color-series-b-text: #6b21a8;
   --color-series-b-border: #c084fc;
