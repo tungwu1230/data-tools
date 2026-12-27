@@ -1,0 +1,49 @@
+name: Check screens
+
+# Only for pull requests that can change what the app looks like or does.
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "!src/**/*.test.js"
+      - "!src/**/*.test.jsx"
+      - "public/**"
+      - "index.html"
+      - "vite.config.js"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "e2e/**"
+      - "playwright.config.js"
+      - ".github/workflows/check-screens.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-screens-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install a Chinese font
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fonts-noto-cjk
+      - run: pnpm run test:screens
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: screenshots
+          path: screenshots
+          retention-days: 1
+      - name: Pictures for e2e/pictures.js
+        if: ${{ !cancelled() }}
+        run: node e2e/pictures.js print
