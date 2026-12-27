@@ -50,8 +50,7 @@ button[aria-disabled="true"] {
 }
 /* inside containers that would cut an outer ring off */
 .tab:focus-visible,
-.tabs > .bare:focus-visible,
-.grid th button:focus-visible {
+.tabs > .bare:focus-visible {
   outline-offset: -3px;
 }
 ::placeholder {
@@ -916,7 +915,7 @@ input[type="checkbox"] {
   z-index: 2;
 }
 .grid th button {
-  min-height: 40px;
+  min-height: 38px; /* leaves room for the focus ring in a 48px header */
 }
 .grid .final-col-spacer {
   border: 0;

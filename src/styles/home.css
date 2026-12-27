@@ -132,11 +132,8 @@
   cursor: pointer;
 }
 .lp-link td .text {
-  min-height: 35px;
+  min-height: 28px; /* leaves room for the focus ring in a 36px row */
   padding: 0;
-}
-.lp-link td .text:focus-visible {
-  outline-offset: -3px;
 }
 .lp-link td .text:hover {
   background: none;
