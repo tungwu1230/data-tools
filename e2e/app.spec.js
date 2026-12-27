@@ -65,6 +65,12 @@ test("explore the result", async ({ page, isMobile }) => {
   await page.getByLabel("A 的欄位").selectOption("會員等級");
   await expect(page.getByRole("region", { name: "會員等級 × 付款方式" })).toBeVisible();
   await look(page, "explore-cross", page.locator(".explore-panel"));
+
+  await page.getByLabel("A 的欄位").selectOption("加入年份");
+  await page.getByLabel("B 的檔案").selectOption({ label: "會員資料.csv" });
+  await page.getByLabel("B 的欄位").selectOption("加入年份");
+  await expect(page.locator(".bar-chart-legend")).toBeVisible();
+  await look(page, "explore-years", page.locator(".explore-panel"));
 });
 
 test("choose and rename columns", async ({ page, isMobile }) => {
@@ -127,18 +133,15 @@ test("merge and download own files", async ({ page }) => {
   await look(page, "import-failed");
 });
 
-// Not fixed yet: take a selector out of these lists together with its fix.
-const ringFaults = { home: [".lp-link td .text"], workbench: [".grid th button"] };
-
 test("focus ring leaves the text readable", async ({ page, isMobile }) => {
   test.skip(isMobile, "phones have no Tab key");
   await page.goto("./");
-  expect.soft(await ringOverText(page, ringFaults.home)).toEqual(ringFaults.home);
+  expect.soft(await ringOverText(page)).toEqual([]);
   await page.locator(".lp-link td button").first().focus();
   await look(page, "ring-home", page.locator(".lp-link"));
 
   await openSample(page);
-  expect.soft(await ringOverText(page, ringFaults.workbench)).toEqual(ringFaults.workbench);
+  expect.soft(await ringOverText(page)).toEqual([]);
   await page.locator(".grid th button").first().focus();
   await look(page, "ring-workbench", page.locator(".sheet"));
 });
