@@ -8,7 +8,10 @@ export const test = base.extend({
     async ({ page }, use) => {
       const errors = [];
       page.on("pageerror", (e) => errors.push(e.message));
-      page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+      page.on("console", (m) => {
+        // Chrome asks for a favicon by itself; the app has none
+        if (m.type() === "error" && !m.location().url.endsWith("/favicon.ico")) errors.push(m.text());
+      });
       await use(errors);
       expect(errors, "errors in the browser console").toEqual([]);
     },
@@ -19,6 +22,7 @@ export const test = base.extend({
 // Takes a picture of the screen (or of `part`) and measures what can be
 // measured. Soft, so one fault doesn't cost the pictures that come after it.
 export async function look(page, name, part) {
+  await expect(page.getByText(/^正在.+…$/)).toHaveCount(0); // the worker is still busy
   if (part) await part.evaluate((el) => el.scrollIntoView());
   const { project } = test.info();
   await (part || page).screenshot({

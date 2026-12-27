@@ -120,7 +120,7 @@ test("merge and download own files", async ({ page }) => {
   const downloading = page.waitForEvent("download");
   await button(page, "下載 CSV").click();
   const csv = await readFile(await (await downloading).path(), "utf8");
-  expect(csv.replace(/\r\n/g, "\n").trim()).toBe("\uFEFF訂單,會員編號,城市\nA1,M1,台北\nA2,M2,城市\nA3,M9,");
+  expect(csv.replace(/\r\n/g, "\n").trimEnd()).toBe("\uFEFF訂單,會員編號,城市\nA1,M1,台北\nA2,M2,城市\nA3,M9,");
 
   await input.setInputFiles([file("備註.txt", "not a csv")]);
   await expect(page.getByRole("dialog", { name: "有檔案沒有匯入" })).toBeVisible();
