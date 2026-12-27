@@ -40,10 +40,10 @@ test("merge the sample files", async ({ page }) => {
   await openSample(page);
   await look(page, "join");
   await button(page, "全外合併").click();
+  await expect(summary(page)).toContainText("25 列");
   await page.getByText("空白鍵不參與配對").scrollIntoViewIfNeeded();
   await look(page, "join-end");
   await button(page, "確認比對設定").click();
-  await expect(summary(page)).toContainText("25 列");
   await expect(summary(page)).toContainText("9 欄");
   await look(page, "result");
   await button(page, "會員資料.csv").click();
